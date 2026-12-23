@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
+import { EndSpace } from '../components/EndSpace'
 import { Reveal } from '../components/Reveal'
 import { contact, profile } from '../content/profile'
 
@@ -8,7 +9,7 @@ export function Contact() {
       id="contact"
       data-tone="signal"
       aria-labelledby="contact-heading"
-      className="flex min-h-[calc(100svh-var(--header-h))] flex-col pt-(--section-y)"
+      className="flex min-h-[calc(100svh-var(--header-h)+var(--end-space,0px))] flex-col pt-(--section-y)"
     >
       <div className="shell flex grow flex-col justify-between gap-y-16">
         <Reveal as="h2" id="contact-heading" className="heading max-w-[16ch]">
@@ -44,6 +45,7 @@ export function Contact() {
           </footer>
         </div>
       </div>
+      <EndSpace />
     </section>
   )
 }

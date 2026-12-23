@@ -7,6 +7,29 @@ export interface NavItem {
   label: string
 }
 
+/** The section colours from styles.css, as hex for the browser's own bars. */
+const barColours = {
+  ground: '#b4d1c2',
+  pale: '#e4f0e9',
+  deep: '#142a23',
+  signal: '#fa6e22',
+}
+
+type Tone = keyof typeof barColours
+
+/**
+ * Colours everything outside the page: the browser's bars, and the canvas
+ * that shows when you pull past either end.
+ */
+function paintSurroundings(top: Tone, bottom: Tone) {
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', barColours[top])
+  // There is one canvas for both ends, so it follows the nearer one.
+  const canvas = window.scrollY < window.innerHeight / 2 ? top : bottom
+  document.documentElement.style.backgroundColor = `var(--color-${canvas})`
+}
+
 /**
  * Tracks where the reader is.
  *
@@ -28,7 +51,8 @@ function useReadingPosition(items: NavItem[]) {
       if (!bar) return
 
       const top = bar.offsetHeight
-      const range = document.documentElement.scrollHeight - window.innerHeight
+      const spare = document.querySelector<HTMLElement>('[data-end-space]')?.offsetHeight ?? 0
+      const range = document.documentElement.scrollHeight - window.innerHeight - spare
       const page = range > 0 ? Math.min(1, Math.max(0, window.scrollY / range)) : 0
       const line = top + page * (window.innerHeight - top)
       bar.style.setProperty('--page', page.toFixed(4))
@@ -44,10 +68,16 @@ function useReadingPosition(items: NavItem[]) {
       setActive(current)
 
       // The header takes the tone of whatever is directly beneath it.
+      let above: Tone = 'ground'
+      let below: Tone = 'ground'
       for (const section of document.querySelectorAll<HTMLElement>('main > [data-tone]')) {
-        const box = section.getBoundingClientRect()
-        if (box.top <= top + 1 && box.bottom > top + 1) setTone(section.dataset.tone ?? 'ground')
+        const start = section.getBoundingClientRect().top
+        const tone = section.dataset.tone as Tone
+        if (start <= top + 1) above = tone
+        if (start < window.innerHeight - 1) below = tone
       }
+      setTone(above)
+      paintSurroundings(above, below)
     }
 
     const schedule = () => {
