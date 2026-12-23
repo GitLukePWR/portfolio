@@ -1,4 +1,3 @@
-import { LazyMotion } from 'motion/react'
 import { SiteHeader, type NavItem } from './components/SiteHeader'
 import { direction } from './content/direction'
 import type { Project } from './content/types'
@@ -11,8 +10,6 @@ import { Skills } from './sections/Skills'
 import { Story } from './sections/Story'
 import { Thinking } from './sections/Thinking'
 import { projects as publicProjects } from './content/projects'
-
-const loadMotion = () => import('./lib/motion-features').then((module) => module.default)
 
 export function App({ projects = publicProjects }: { projects?: Project[] }) {
   const hasProjects = projects.length > 0
@@ -28,7 +25,7 @@ export function App({ projects = publicProjects }: { projects?: Project[] }) {
   ]
 
   return (
-    <LazyMotion features={loadMotion} strict>
+    <>
       <a href="#main" className="skip-link">
         Skip to content
       </a>
@@ -45,6 +42,6 @@ export function App({ projects = publicProjects }: { projects?: Project[] }) {
         {!hasProjects && <Projects projects={projects} />}
         <Contact />
       </main>
-    </LazyMotion>
+    </>
   )
 }

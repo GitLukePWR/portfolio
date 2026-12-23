@@ -51,8 +51,8 @@ export interface Principle {
   /** The short question or prompt that goes with it. */
   cue: string
   note: string
-  /** Which arrangement of bars illustrates it. See components/PrincipleBars.tsx. */
-  figure: 'return' | 'parts' | 'door' | 'gap' | 'steps' | 'repair'
+  /** Which drawing goes with it. See components/PrincipleDrawing.tsx. */
+  figure: 'before-after' | 'strip-back' | 'door' | 'conversation' | 'layers' | 'recovery'
 }
 
 export interface DirectionStage {
