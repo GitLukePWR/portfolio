@@ -4,6 +4,8 @@
  */
 export const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const
 
+export const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as const
+
 export const products = ['Desk', 'Bench'] as const
 export const parts = ['Drawer', 'Panel', 'Leg'] as const
 

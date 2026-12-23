@@ -255,7 +255,7 @@
   font-weight: 600;
   cursor: pointer;
 }
-.planner-publish:disabled {
+.planner-publish[aria-disabled='true'] {
   background: none;
   color: var(--fg);
   box-shadow: inset 0 0 0 1.5px var(--fg);
@@ -282,13 +282,44 @@
   }
 }
 
+.planner-dialog {
+  width: min(27rem, calc(100vw - 2.5rem));
+  margin: auto;
+  padding: clamp(1.5rem, 5vw, 2.25rem);
+  border: 0;
+}
+.planner-dialog::backdrop {
+  background: color-mix(in oklab, var(--color-ink) 55%, transparent);
+}
+.planner-dialog button {
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 600;
+  cursor: pointer;
+}
+.planner-dialog button[data-quiet] {
+  background: none;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1.5px var(--fg);
+}
+
 /* ---- the control ---- */
 
 .planner-control {
   position: relative;
-  height: 3.5rem;
+  height: 4.5rem;
+  /* Sideways drags move the slider. Up and down still scrolls the page. */
   touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
 }
+.planner-control:active {
+  cursor: grabbing;
+}
+/* The real slider, for the keyboard and screen readers. */
 .planner-control input {
   position: absolute;
   inset: 0;
@@ -296,18 +327,16 @@
   height: 100%;
   margin: 0;
   opacity: 0;
-  cursor: ew-resize;
-  touch-action: pan-y;
+  pointer-events: none;
 }
 .planner-track {
   position: absolute;
-  top: 0.75rem;
+  top: 1.25rem;
   left: 0;
   right: 0;
-  height: 2px;
+  height: 4px;
+  margin-top: -2px;
   background: var(--rule);
-  /* Drawn over the real slider, so it must not catch the pointer. */
-  pointer-events: none;
 }
 .planner-track::before {
   content: '';
@@ -321,31 +350,19 @@
   position: absolute;
   top: 50%;
   left: calc(var(--t) / 2 * 100%);
-  width: 2.25rem;
-  height: 1.5rem;
-  margin: -0.75rem 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 2.5rem;
+  margin-top: -1.25rem;
   translate: calc(var(--t) / 2 * -100%) 0;
   background: var(--fg);
-  transition: scale 240ms var(--ease-settle);
+  color: var(--bg);
 }
-.planner-handle::before,
-.planner-handle::after {
-  content: '';
-  position: absolute;
-  top: 0.45rem;
-  bottom: 0.45rem;
-  left: calc(50% - 0.2rem);
-  width: 1.5px;
-  background: var(--bg);
-}
-.planner-handle::after {
-  left: calc(50% + 0.1rem);
-}
-.planner-control input:hover ~ .planner-track .planner-handle {
-  scale: 1.12 1;
-}
-.planner-control input:active ~ .planner-track .planner-handle {
-  scale: 1.2 1;
+.planner-handle > svg {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 .planner-control input:focus-visible ~ .planner-track .planner-handle {
   outline: 2px solid var(--fg);
