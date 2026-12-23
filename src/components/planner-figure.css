@@ -1,3 +1,9 @@
+/*
+ * --t is how far the working has got:
+ *   0 to 1  each order breaks down into its parts
+ *   1 to 2  the parts land on the day their order is due
+ *   2 to 3  each part moves earlier by its lead time
+ */
 .planner {
   --t: 0;
   --h: 2.125rem;
@@ -10,7 +16,7 @@
 @media (min-width: 40rem) {
   .planner {
     --label: 10rem;
-    --tools: 2.25rem;
+    --tools: 2.75rem;
   }
 }
 
@@ -20,10 +26,12 @@
   }
 }
 
-/* Settled states for people who will not see the movement. */
-@media (prefers-reduced-motion: reduce) {
-  .planner {
-    --t: 2;
+.planner-status {
+  min-height: 4.25rem;
+}
+@media (min-width: 40rem) {
+  .planner-status {
+    min-height: 3.5rem;
   }
 }
 
@@ -40,7 +48,10 @@
   top: 0;
   left: 0;
   --day-w: calc((100cqw - var(--label)) / 5);
-  --cell-x: calc(var(--label) + var(--day) * var(--day-w) + 2px);
+  /* How much of its lead time a part has moved by. One part goes after another. */
+  --c0: clamp(0, (var(--t) - 2) * 3 - (var(--row) - 2), 1);
+  --c: calc(var(--c0) * var(--c0) * (3 - 2 * var(--c0)));
+  --cell-x: calc(var(--label) + (var(--due) - var(--lead) * var(--c)) * var(--day-w) + 2px);
   --cell-y: calc((1 + var(--row)) * var(--h) + 2px);
   --cell-w: calc(var(--day-w) - 4px);
   --cell-h: calc(var(--h) - 4px);
@@ -100,8 +111,8 @@
 /* ---- orders and parts ---- */
 
 .planner-box {
-  /* Boxes start one after another, so progress is offset. */
-  --a0: clamp(0, (var(--t) - var(--order) * 0.1) / 0.65, 1);
+  /* One order after another, then one box after another. */
+  --a0: clamp(0, (var(--t) * 3 - var(--order)) / 0.8, 1);
   --b0: clamp(0, (var(--t) - 1 - var(--i) * 0.035) / 0.6, 1);
   --a: calc(var(--a0) * var(--a0) * (3 - 2 * var(--a0)));
   --b: calc(var(--b0) * var(--b0) * (3 - 2 * var(--b0)));
@@ -133,7 +144,8 @@
   --split-x: calc(28cqw + 4px + var(--slot) * 24cqw);
   --split-w: calc(24cqw - 4px);
   background: var(--part-colour);
-  opacity: clamp(0, var(--t) * 20, 1);
+  /* Hidden under the order until its turn, and under the totals at the end. */
+  opacity: min(clamp(0, var(--a) * 50, 1), clamp(0, (2.02 - var(--t)) * 50, 1));
 }
 
 .planner-box > [data-text] {
@@ -153,18 +165,9 @@
   transform: scale(calc(1 + 0.5 * (1 - var(--b))));
   transform-origin: 0 50%;
 }
-.planner-box > [data-text='each'] {
-  display: none;
-}
-@media (min-width: 40rem) {
-  .planner-box > [data-text='each'] {
-    display: block;
-    left: auto;
-    right: 0.75rem;
-    top: 2rem;
-    font-size: 0.875rem;
-    opacity: calc(1 - 2.5 * var(--b));
-  }
+.planner-box small {
+  font-size: 0.875em;
+  opacity: 0.8;
 }
 
 /* The plan you can change. Takes over once the parts have landed. */
@@ -180,7 +183,7 @@
   font-size: 1rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  opacity: clamp(0, (var(--t) - 1.95) * 25, 1);
+  opacity: clamp(0, (var(--t) - 1.96) * 25, 1);
   cursor: pointer;
 }
 .planner-cell:disabled {
@@ -199,7 +202,7 @@
   z-index: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .planner-cell {
+  [data-ready] > .planner-cell {
     transition: transform 320ms var(--ease-settle);
   }
 }
@@ -214,7 +217,6 @@
   min-height: var(--tools);
   margin-top: 0.75rem;
   font-size: var(--text-small);
-  opacity: var(--show-plan);
 }
 .planner-tools > p {
   align-self: center;
@@ -244,6 +246,22 @@
   font-size: 1rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.planner-next {
+  align-self: flex-start;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.planner-next[aria-disabled='true'] {
+  background: none;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1.5px var(--fg);
+  cursor: default;
 }
 .planner-publish {
   min-height: 2.25rem;
@@ -305,83 +323,10 @@
   box-shadow: inset 0 0 0 1.5px var(--fg);
 }
 
-/* ---- the control ---- */
-
-.planner-control {
-  position: relative;
-  height: 4.5rem;
-  /* Sideways drags move the slider. Up and down still scrolls the page. */
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  cursor: grab;
+/* Lead times appear as they are added. */
+.planner-line > small {
+  opacity: clamp(0, ((var(--t) - 2) * 3 - var(--part)) * 5, 1);
 }
-.planner-control:active {
-  cursor: grabbing;
-}
-/* The real slider, for the keyboard and screen readers. */
-.planner-control input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-.planner-track {
-  position: absolute;
-  top: 1.25rem;
-  left: 0;
-  right: 0;
-  height: 4px;
-  margin-top: -2px;
-  background: var(--rule);
-}
-.planner-track::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--fg);
-  transform-origin: 0 50%;
-  transform: scaleX(calc(var(--t) / 2));
-}
-.planner-handle {
-  position: absolute;
-  top: 50%;
-  left: calc(var(--t) / 2 * 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 4rem;
-  height: 2.5rem;
-  margin-top: -1.25rem;
-  translate: calc(var(--t) / 2 * -100%) 0;
-  background: var(--fg);
-  color: var(--bg);
-}
-.planner-handle > svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-.planner-control input:focus-visible ~ .planner-track .planner-handle {
-  outline: 2px solid var(--fg);
-  outline-offset: 4px;
-}
-.planner-stops {
-  position: absolute;
-  inset: auto 0 0;
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--text-small);
-  line-height: 1.25rem;
-  color: var(--fg-soft);
-  pointer-events: none;
-}
-.planner-stops > * {
-  transition: color 200ms;
-}
-.planner-stops > [data-active='true'] {
-  color: var(--fg);
-  font-weight: 600;
+.planner-stage:focus {
+  outline: none;
 }

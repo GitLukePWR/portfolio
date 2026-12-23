@@ -1,20 +1,5 @@
-import {
-  animate,
-  inView,
-  useMotionValue,
-  useMotionValueEvent,
-  useReducedMotion,
-} from 'motion/react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-  type PointerEvent,
-} from 'react'
+import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { countWord, sentenceCase } from '../lib/words'
 import {
   dayNames,
@@ -32,26 +17,21 @@ const requirements = explode(orders)
 const maxLeadTime = longestLeadTime(orders)
 const quantityStep = 5
 
-/** Milliseconds. Reading time covers the headline and introduction above. */
-const readingTime = 10_000
-const pauseBeforePlaying = 2000
-
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
 
-const stages = [
-  {
-    name: 'Ordered',
-    summary: `${sentenceCase(countWord(orders.length))} finished orders, due on Thursday and Friday.`,
-  },
-  {
-    name: 'Broken down',
-    summary: 'Each order is broken down into the parts it needs.',
-  },
-  {
-    name: 'Planned',
-    summary: 'Every part is planned back from its order by its lead time.',
-  },
-]
+type Step = 'ordered' | 'parts' | 'planned'
+
+/** Each step has one button, which runs the next piece of the working. */
+const actions = {
+  ordered: { label: 'Work out the parts', running: 'Working out the parts…' },
+  parts: { label: 'Add the lead times', running: 'Adding the lead times…' },
+}
+
+const summaries: Record<Step, string> = {
+  ordered: `${sentenceCase(countWord(orders.length))} finished orders, due on Thursday and Friday.`,
+  parts: 'That’s every part the orders need. Next, when to make them.',
+  planned: 'Every part now starts early enough to be ready on time.',
+}
 
 const plurals = { Desk: 'desks', Bench: 'benches' }
 
@@ -59,18 +39,35 @@ const plurals = { Desk: 'desks', Bench: 'benches' }
 const orderName = (index: number) =>
   `${days[orders[index]!.day]}’s ${plurals[orders[index]!.product]}`
 
+/** For example, "20 desks × 4 legs = 80 legs", for each part of an order. */
+const workings = orders.map(({ product, quantity }, index) => {
+  const needs = requirements
+    .filter((item) => item.order === index)
+    .map((item) => `${item.quantity} ${item.part.toLowerCase()}s`)
+  return `${quantity} ${plurals[product]} need ${needs.slice(0, -1).join(', ')} and ${needs.at(-1)}.`
+})
+
+/** What to say while the working runs. Time goes from 0 to 3, see the CSS. */
+const narrate = (time: number) => {
+  if (time < 1) return workings[Math.min(orders.length - 1, Math.floor(time * orders.length))]!
+  if (time <= 2) return 'Each part is needed by the day its order is due.'
+  return 'So each one moves earlier by its lead time.'
+}
+
 /** Where a box sits in the plan. Products come first, then parts. */
-const place = (row: number, day: number) => ({ '--row': row, '--day': day })
+const place = (row: number, due: number, lead = 0) => ({
+  '--row': row,
+  '--due': due,
+  '--lead': lead,
+})
 
 export function PlannerFigure() {
   const figure = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const input = useRef<HTMLInputElement>(null)
-  const touched = useRef(false)
-  const drag = useRef<{ x: number; from: number; moved: boolean } | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const reducedMotion = useReducedMotion()
-  const [stage, setStage] = useState(0)
+  const [step, setStep] = useState<Step>('ordered')
+  const [narration, setNarration] = useState<string | null>(null)
   const [leadTimes, setLeadTimes] = useState(defaultLeadTimes)
   const [overrides, setOverrides] = useState<Overrides>({})
   const [selected, setSelected] = useState<string | null>(null)
@@ -78,60 +75,52 @@ export function PlannerFigure() {
   const t = useMotionValue(0)
 
   const cells = schedule(requirements, leadTimes, overrides)
-  const isPlan = stage === stages.length - 1
+  const isPlan = step === 'planned'
   const current = isPlan
     ? cells.find((cell) => cellKey(cell.part, cell.day) === selected)
     : undefined
   const tabStop = current ? selected : cellKey(cells[0]!.part, cells[0]!.day)
   const mismatched = cells.filter((cell) => cell.quantity !== cell.required)
 
+  const running = narration !== null
+
   useMotionValueEvent(t, 'change', (value) => {
     figure.current?.style.setProperty('--t', value.toFixed(4))
-    if (input.current) input.current.value = String(value)
-    setStage(Math.round(value))
+    if (t.isAnimating()) setNarration(narrate(value))
   })
 
-  const goTo = useCallback(
-    (target: number) => {
-      if (reducedMotion) {
-        t.set(target)
-        return
-      }
-      animate(t, target, {
-        duration: 0.35 + Math.abs(target - t.get()) * 1.15,
-        ease: [0.4, 0, 0.5, 1],
-      })
-    },
-    [reducedMotion, t],
-  )
+  useEffect(() => () => t.stop(), [t])
 
-  // Play once, when the reader gets here. If it is already in view on arrival,
-  // leave time to read the introduction first. Taking the handle stops it for good.
-  useEffect(() => {
+  const runNext = async () => {
+    if (running || step === 'planned') return
+    const next = step === 'ordered' ? 'parts' : 'planned'
+
     if (reducedMotion) {
-      t.set(2)
-      return
+      t.set(next === 'parts' ? 1 : 3)
+    } else if (next === 'parts') {
+      setNarration(narrate(0))
+      await animate(t, 1, { duration: 1.6 * orders.length, ease: 'linear' })
+    } else {
+      setNarration(narrate(1))
+      await animate(t, 2, { duration: 1.5, ease: 'linear' })
+      await animate(t, 3, { duration: 0.8 * parts.length, delay: 1.3, ease: 'linear' })
     }
-    const timers: number[] = []
-    const step = (target: number, delay: number) =>
-      timers.push(window.setTimeout(() => !touched.current && goTo(target), delay))
 
-    const stopWatching = inView(
-      stageRef.current!,
-      () => {
-        stopWatching()
-        const scrolledHere = window.scrollY > 0
-        const wait = scrolledHere ? pauseBeforePlaying : readingTime - performance.now()
-        step(1, wait)
-        step(2, wait + 4500)
-      },
-      { amount: 0.9 },
-    )
-    return () => {
-      stopWatching()
-      timers.forEach(clearTimeout)
-    }
-  }, [goTo, reducedMotion, t])
+    setNarration(null)
+    setStep(next)
+    // The button goes once the plan is ready, so hand its focus on.
+    if (next === 'planned') stageRef.current?.focus({ preventScroll: true })
+  }
+
+  const startAgain = () => {
+    t.set(0)
+    setStep('ordered')
+    setSelected(null)
+    setOverrides({})
+    setLeadTimes(defaultLeadTimes)
+    setPublished(false)
+    stageRef.current?.focus({ preventScroll: true })
+  }
 
   const markChanged = () => setPublished(false)
 
@@ -164,72 +153,11 @@ export function PlannerFigure() {
     all?.[index + step]?.focus()
   }
 
-  /** How far the handle travels from the first stage to the last, in pixels. */
-  const travel = (control: HTMLElement) =>
-    control.clientWidth - control.querySelector<HTMLElement>('.planner-handle')!.offsetWidth
-
-  // The whole bar can be dragged or tapped. Browsers differ on what a native
-  // slider allows, so this handles the pointer and leaves the keyboard to the input.
-  const onDragStart = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return
-    touched.current = true
-    t.stop()
-    drag.current = { x: event.clientX, from: t.get(), moved: false }
-    event.currentTarget.setPointerCapture(event.pointerId)
-  }
-
-  const onDrag = (event: PointerEvent<HTMLDivElement>) => {
-    const start = drag.current
-    if (!start) return
-    const distance = event.clientX - start.x
-    if (Math.abs(distance) > 4) start.moved = true
-    if (!start.moved) return
-    const value = start.from + (distance / travel(event.currentTarget)) * 2
-    t.set(Math.min(2, Math.max(0, value)))
-  }
-
-  const onDragEnd = (event: PointerEvent<HTMLDivElement>) => {
-    const start = drag.current
-    if (!start) return
-    drag.current = null
-    const control = event.currentTarget.getBoundingClientRect()
-    if (event.type === 'pointercancel') {
-      goTo(Math.round(t.get()))
-    } else if (!start.moved) {
-      goTo(Math.round(((event.clientX - control.left) / control.width) * 2))
-    } else {
-      // A short pull is enough to reach the next stage.
-      const value = t.get()
-      const target = value > start.from ? Math.ceil(value - 0.2) : Math.floor(value + 0.2)
-      goTo(Math.min(2, Math.max(0, target)))
-    }
-  }
-
   const publish = () => {
     dialog.current?.close()
     setPublished(true)
   }
 
-  const onSliderKeyDown = (event: KeyboardEvent) => {
-    const nearest = Math.round(t.get())
-    const targets: Record<string, number> = {
-      ArrowRight: nearest + 1,
-      ArrowUp: nearest + 1,
-      PageUp: nearest + 1,
-      ArrowLeft: nearest - 1,
-      ArrowDown: nearest - 1,
-      PageDown: nearest - 1,
-      Home: 0,
-      End: 2,
-    }
-    const target = targets[event.key]
-    if (target === undefined) return
-    event.preventDefault()
-    touched.current = true
-    goTo(Math.min(2, Math.max(0, target)))
-  }
-
-  const { name, summary } = stages[stage]!
   const difference = current ? current.quantity - current.required : 0
 
   return (
@@ -242,64 +170,31 @@ export function PlannerFigure() {
           It works out which parts to make, and when, so every order is ready on time.
         </p>
       </div>
-      <div className="grid gap-x-6 gap-y-3 md:grid-cols-12 md:items-start">
-        <div className="min-h-[4.25rem] md:col-span-5">
-          {current ? (
-            <>
-              <p className="font-semibold">
-                {current.part}, {days[current.day]}: {current.quantity}
-                {difference !== 0 &&
-                  ` (${Math.abs(difference)} ${difference < 0 ? 'short' : 'extra'})`}
-              </p>
-              <p className="text-small text-(--fg-soft)">
-                {current.sources
-                  .map((source) => `${source.quantity} for ${orderName(source.order)}`)
-                  .join(', ')}
-                .
-              </p>
-            </>
-          ) : (
-            <p className="font-semibold">{summary}</p>
-          )}
-        </div>
-        <div
-          className="planner-control order-first md:order-last md:col-span-7"
-          onPointerDown={onDragStart}
-          onPointerMove={onDrag}
-          onPointerUp={onDragEnd}
-          onPointerCancel={onDragEnd}
-        >
-          <input
-            ref={input}
-            type="range"
-            min={0}
-            max={2}
-            step="any"
-            defaultValue={0}
-            aria-label="Stage of the example"
-            aria-valuetext={`${name}. ${summary}`}
-            onKeyDown={onSliderKeyDown}
-            onInput={(event) => t.set(event.currentTarget.valueAsNumber)}
-          />
-          <div className="planner-track" aria-hidden="true">
-            <div className="planner-handle">
-              <ChevronLeft strokeWidth={2.25} />
-              <ChevronRight strokeWidth={2.25} />
-            </div>
-          </div>
-          <div className="planner-stops" aria-hidden="true">
-            {stages.map((item, index) => (
-              <span key={item.name} data-active={index === stage}>
-                {item.name}
-              </span>
-            ))}
-          </div>
-        </div>
+      <div className="planner-status" aria-live="polite">
+        {current ? (
+          <>
+            <p className="font-semibold">
+              {current.part}, {days[current.day]}: {current.quantity}
+              {difference !== 0 &&
+                ` (${Math.abs(difference)} ${difference < 0 ? 'short' : 'extra'})`}
+            </p>
+            <p className="text-small text-(--fg-soft)">
+              {current.sources
+                .map((source) => `${source.quantity} for ${orderName(source.order)}`)
+                .join(', ')}
+              .
+            </p>
+          </>
+        ) : (
+          <p className="font-semibold">{narration ?? summaries[step]}</p>
+        )}
       </div>
 
       <div
         ref={stageRef}
         className="planner-stage"
+        tabIndex={-1}
+        data-ready={isPlan ? '' : undefined}
         role="group"
         aria-label="The plan, by part and day"
       >
@@ -322,7 +217,11 @@ export function PlannerFigure() {
             style={{ '--row': row } as CSSProperties}
           >
             <span>{label}</span>
-            {row >= products.length && <small>{plural(leadTimes[label as Part], 'day')}</small>}
+            {row >= products.length && (
+              <small style={{ '--part': row - products.length } as CSSProperties}>
+                {plural(leadTimes[label as Part], 'day')}
+              </small>
+            )}
           </div>
         ))}
 
@@ -339,13 +238,14 @@ export function PlannerFigure() {
                 '--slot': requirements.slice(0, index).filter((item) => item.order === order)
                   .length,
                 '--i': index,
-                ...place(products.length + parts.indexOf(part), due - leadTimes[part]),
+                ...place(products.length + parts.indexOf(part), due, leadTimes[part]),
               } as CSSProperties
             }
           >
-            <span data-text="name">{part}</span>
+            <span data-text="name">
+              {part} <small>× {each}</small>
+            </span>
             <span data-text="quantity">{quantity}</span>
-            <span data-text="each">{each} each</span>
           </div>
         ))}
         {orders.map(({ product, day, quantity }, index) => (
@@ -387,7 +287,13 @@ export function PlannerFigure() {
               aria-pressed={key === selected}
               aria-label={`${cell.part}, ${days[cell.day]}, ${cell.quantity}${cell.quantity === cell.required ? '' : `, changed from ${cell.required}`}`}
               data-changed={cell.quantity === cell.required ? undefined : ''}
-              style={place(products.length + parts.indexOf(cell.part), cell.day) as CSSProperties}
+              style={
+                place(
+                  products.length + parts.indexOf(cell.part),
+                  cell.day + leadTimes[cell.part],
+                  leadTimes[cell.part],
+                ) as CSSProperties
+              }
               onClick={() => setSelected(key === selected ? null : key)}
               onKeyDown={(event) => onCellKeyDown(event, index)}
             >
@@ -397,8 +303,18 @@ export function PlannerFigure() {
         })}
       </div>
 
-      <div className="planner-tools" inert={!isPlan}>
-        {current ? (
+      <div className="planner-tools">
+        {step !== 'planned' ? (
+          <button
+            type="button"
+            className="planner-next"
+            data-needs-script
+            aria-disabled={running}
+            onClick={runNext}
+          >
+            {running ? actions[step].running : actions[step].label}
+          </button>
+        ) : current ? (
           <>
             <Stepper
               label="Quantity"
@@ -422,18 +338,20 @@ export function PlannerFigure() {
         ) : (
           <p className="text-(--fg-soft)">Select a part to change it.</p>
         )}
-        <button
-          type="button"
-          className="planner-publish"
-          aria-disabled={published}
-          onClick={() => {
-            if (published) return
-            if (mismatched.length > 0) dialog.current?.showModal()
-            else publish()
-          }}
-        >
-          {published ? 'Published' : 'Publish'}
-        </button>
+        {isPlan && (
+          <button
+            type="button"
+            className="planner-publish"
+            aria-disabled={published}
+            onClick={() => {
+              if (published) return
+              if (mismatched.length > 0) dialog.current?.showModal()
+              else publish()
+            }}
+          >
+            {published ? 'Published' : 'Publish'}
+          </button>
+        )}
         <span role="status" className="sr-only">
           {published &&
             `Plan published${mismatched.length ? ` with ${mismatched.length} changed` : ''}.`}
@@ -470,7 +388,12 @@ export function PlannerFigure() {
       </dialog>
 
       <figcaption className="mt-4 text-small text-(--fg-soft)">
-        The products and numbers are invented. The planning is real, and runs in your browser.
+        The products and numbers are invented. The planning is real, and runs in your browser.{' '}
+        {isPlan && (
+          <button type="button" className="link-line cursor-pointer" onClick={startAgain}>
+            Start again
+          </button>
+        )}
       </figcaption>
     </figure>
   )

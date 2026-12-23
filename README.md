@@ -89,7 +89,7 @@ everywhere: solid is settled, hatched is firming up, outlined is still open.
 Orange marks something resolved.
 
 **The hero** runs `src/planner/planner.ts` on the invented orders in `data.ts`.
-One CSS variable, `--t`, moves from 0 to 2, and `planner-figure.css` works out
+One CSS variable, `--t`, moves from 0 to 3, and `planner-figure.css` works out
 every position from it.
 
 **The build** writes the finished page into `dist/index.html`, so it can be read
