@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+  Source for public/og.png, the picture shown when the site is shared.
+  To change it: run `npm run dev`, open /scripts/og-image.html in a 1200 by 630
+  window, take a screenshot and save it over public/og.png.
+-->
+<html lang="en-GB">
+  <meta charset="utf-8" />
+  <title>Link preview image</title>
+  <style>
+    @import '/node_modules/@fontsource-variable/special-gothic/wdth.css';
+    body {
+      margin: 0;
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      position: relative;
+      background: oklch(0.835 0.037 163);
+      color: oklch(0.235 0.028 172);
+      font-family: 'Special Gothic Variable';
+    }
+    h1 {
+      margin: 0;
+      padding: 52px 0 0 56px;
+      font-size: 104px;
+      line-height: 0.94;
+      font-weight: 560;
+      letter-spacing: -0.035em;
+    }
+    div {
+      position: absolute;
+      height: 82px;
+      background: oklch(0.7 0.19 44);
+    }
+    hr {
+      position: absolute;
+      inset-inline: 0;
+      margin: 0;
+      border: 0;
+      height: 1px;
+      background: oklch(0.235 0.028 172 / 0.24);
+    }
+    div:last-of-type {
+      height: 42px;
+      background: none;
+      border: 2px dashed;
+    }
+  </style>
+  <h1>Every production plan<br />starts as a data problem.</h1>
+  <hr style="top: 300px" /><hr style="top: 390px" /><hr style="top: 480px" /><hr style="top: 570px" />
+  <div style="left: 56px; width: 325px; top: 304px"></div>
+  <div style="left: 492px; width: 433px; top: 304px"></div>
+  <div style="left: 56px; width: 433px; top: 394px"></div>
+  <div style="left: 492px; width: 325px; top: 394px"></div>
+  <div style="left: 274px; width: 433px; top: 484px"></div>
+  <div style="left: 710px; width: 490px; top: 484px"></div>
+  <div style="left: 492px; width: 214px; top: 578px"></div>
+</html>

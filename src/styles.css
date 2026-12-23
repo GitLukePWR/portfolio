@@ -1,0 +1,238 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/special-gothic/wdth.css';
+@import '@fontsource/dm-mono/latin-400.css';
+
+/* ---------------------------------------------------------------------------
+   Design system
+
+   One idea runs through the site: raw data becoming a plan.
+   - Three fills carry meaning. Solid = settled, hatched = firming up,
+     outlined = still open.
+   - Orange marks something resolved. It is never decoration.
+   - Mono type is only for data as it arrives.
+   - Things move sideways, along the time axis, and settle without bouncing.
+   - Corners are square. Rules are hairlines. There are no shadows.
+--------------------------------------------------------------------------- */
+
+/* Arial, resized to match Special Gothic, so text does not move when it loads. */
+@font-face {
+  font-family: 'Special Gothic Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Helvetica Neue');
+  size-adjust: 94%;
+  ascent-override: 106.9%;
+  descent-override: 31.4%;
+  line-gap-override: 0%;
+}
+
+@theme {
+  --color-*: initial;
+  --color-ground: oklch(0.835 0.037 163);
+  --color-pale: oklch(0.945 0.016 160);
+  --color-ink: oklch(0.235 0.028 172);
+  --color-ink-soft: oklch(0.385 0.03 168);
+  --color-signal: oklch(0.7 0.19 44);
+  --color-deep: oklch(0.265 0.032 172);
+
+  --font-sans: 'Special Gothic Variable', 'Special Gothic Fallback', Arial, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --text-*: initial;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.45;
+  --text-body: 1.125rem;
+  --text-body--line-height: 1.5;
+  --text-lead: clamp(1.3125rem, 1.12rem + 0.8vw, 1.75rem);
+  --text-lead--line-height: 1.36;
+  --text-title: clamp(1.625rem, 1.2rem + 1.7vw, 2.75rem);
+  --text-title--line-height: 1.08;
+  --text-heading: clamp(2.375rem, 1.3rem + 4.3vw, 5.25rem);
+  --text-heading--line-height: 0.98;
+  --text-display: clamp(2.875rem, 0.7rem + 8.1vw, 9rem);
+  --text-display--line-height: 0.93;
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 56rem;
+  --breakpoint-lg: 72rem;
+
+  --ease-settle: cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+:root {
+  --gutter: clamp(1.25rem, 4.4vw, 4.5rem);
+  --shell: 100rem;
+  --header-h: 3.75rem;
+  --section-y: clamp(5.5rem, 3.5rem + 8vw, 11rem);
+}
+
+/* From here up the headline is set as two full lines, so its size follows the
+   width of the page. A line of about 25 characters fits. */
+@media (min-width: 56rem) {
+  :root {
+    --text-display: min(8.85vw, 9rem);
+  }
+}
+
+/* Each section sets a tone. Everything inside reads these four values. */
+[data-tone='ground'] {
+  --bg: var(--color-ground);
+  --fg: var(--color-ink);
+  --fg-soft: var(--color-ink-soft);
+}
+[data-tone='pale'] {
+  --bg: var(--color-pale);
+  --fg: var(--color-ink);
+  --fg-soft: var(--color-ink-soft);
+}
+[data-tone='deep'] {
+  --bg: var(--color-deep);
+  --fg: var(--color-pale);
+  --fg-soft: oklch(0.78 0.035 163);
+}
+[data-tone='signal'] {
+  --bg: var(--color-signal);
+  --fg: var(--color-ink);
+  --fg-soft: var(--color-ink);
+}
+[data-tone] {
+  --rule: color-mix(in oklab, var(--fg) 24%, transparent);
+  background-color: var(--bg);
+  color: var(--fg);
+}
+
+@layer base {
+  html {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    color-scheme: light;
+    scroll-padding-top: var(--header-h);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-feature-settings: 'liga', 'ccmp';
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--fg, var(--color-ink));
+    outline-offset: 4px;
+  }
+}
+
+@utility shell {
+  width: 100%;
+  max-width: var(--shell);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+@utility display {
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  font-weight: 560;
+  font-stretch: 100%;
+  letter-spacing: -0.035em;
+}
+
+@utility heading {
+  font-size: var(--text-heading);
+  line-height: var(--text-heading--line-height);
+  font-weight: 540;
+  letter-spacing: -0.03em;
+}
+
+@utility title {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  font-weight: 520;
+  letter-spacing: -0.02em;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The three fills. Plain classes, not utilities, because the zone name comes
+ * from the content files and Tailwind cannot see it there.
+ */
+.zone-practice {
+  background-color: var(--color-signal);
+  color: var(--color-ink);
+}
+/* The hatch is a strip, so text never sits on top of it. */
+.zone-developing {
+  background: repeating-linear-gradient(-45deg, var(--color-signal) 0 3px, transparent 3px 9px) 0 0 /
+    var(--hatch, 1.1rem 100%) no-repeat;
+  box-shadow: inset 0 0 0 2px var(--color-signal);
+}
+.zone-horizon {
+  border: 1.5px dashed color-mix(in oklab, var(--fg) 60%, transparent);
+}
+
+/* A link whose underline runs left to right, like a bar being scheduled. */
+@utility link-line {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 1.5px;
+  padding-bottom: 0.12em;
+  transition: background-size 420ms var(--ease-settle);
+  &:hover {
+    animation: redraw-line 520ms var(--ease-settle);
+  }
+}
+
+@keyframes redraw-line {
+  from {
+    background-size: 0 1.5px;
+  }
+  to {
+    background-size: 100% 1.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

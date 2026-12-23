@@ -1,0 +1,401 @@
+/* Layouts that need more than utility classes. Grouped by where they appear. */
+
+.skip-link {
+  position: fixed;
+  z-index: 30;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.6rem 1rem;
+  background: var(--color-ink);
+  color: var(--color-pale);
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* ---- header ---- */
+
+.nav-link {
+  position: relative;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  color: var(--fg-soft);
+  transition: color 200ms;
+}
+.nav-link:hover,
+.nav-link[aria-current] {
+  color: var(--fg);
+}
+.nav-link[aria-current] {
+  font-variation-settings: 'wght' 520;
+}
+.nav-link::before,
+.nav-link::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0.7rem;
+  height: 3px;
+  transform-origin: 0 50%;
+}
+.nav-link::before {
+  background: var(--rule);
+  transform: scaleX(0);
+  transition: transform 380ms var(--ease-settle);
+}
+.nav-link:hover::before,
+.nav-link[aria-current]::before {
+  transform: none;
+}
+.nav-link::after {
+  background: var(--fg);
+  transform: scaleX(var(--progress));
+}
+
+html:has(.site-menu[open]) {
+  overflow: hidden;
+}
+.site-menu {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  clip-path: inset(0 0 0 0);
+  transition:
+    clip-path 480ms var(--ease-settle),
+    display 480ms allow-discrete,
+    overlay 480ms allow-discrete;
+}
+.site-menu:not([open]) {
+  clip-path: inset(0 0 0 100%);
+}
+@starting-style {
+  .site-menu[open] {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+.site-menu[open] .site-menu-item {
+  animation: settle-from-right 620ms calc(60ms + var(--i) * 35ms) var(--ease-settle) backwards;
+}
+@keyframes settle-from-right {
+  from {
+    transform: translateX(3.5rem);
+    opacity: 0;
+  }
+}
+
+/* ---- hero ---- */
+
+/* The headline is readable from the first frame. It arrives out of line, then aligns. */
+.hero-line {
+  animation: align 1100ms var(--ease-settle);
+}
+@keyframes align {
+  from {
+    transform: translateX(var(--from));
+  }
+}
+
+/* ---- story ---- */
+
+.story {
+  --step: 0.9rem;
+  --between: 2.75rem;
+  display: grid;
+  gap: var(--between);
+  container-type: inline-size;
+}
+.story-step {
+  position: relative;
+  margin-left: calc(var(--i) * var(--step));
+  max-width: 34rem;
+}
+.story-step:first-child {
+  font-size: var(--text-title);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-weight: 460;
+  max-width: 24em;
+}
+.story-step:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  right: calc(100% + 0.35rem);
+  bottom: calc(100% - 0.75em);
+  width: calc(var(--step) - 0.35rem);
+  height: calc(var(--between) + 0.1em);
+  border: solid currentColor;
+  border-width: 0 0 1.5px 1.5px;
+}
+
+@media (min-width: 56rem) {
+  .story-step {
+    --step: calc(100cqw / 12 * 2.3);
+  }
+  .story-step:not(:first-child) {
+    font-size: 1.25rem;
+    line-height: 1.48;
+  }
+  .story {
+    --between: 3.5rem;
+  }
+  .story-step:not(:first-child)::before {
+    right: calc(100% + 1rem);
+    width: calc(var(--step) - 1rem);
+  }
+}
+
+/* ---- experience ---- */
+
+.problem {
+  position: relative;
+  border-top: 1px solid var(--rule);
+}
+.problem:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.problem::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 4px;
+  background: var(--color-signal);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 700ms var(--ease-settle);
+}
+@media (hover: hover) {
+  .problem:hover::before {
+    transform: none;
+  }
+}
+
+/* ---- skills ---- */
+
+.skills-key {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 2.5rem;
+}
+.skills-swatch {
+  display: inline-block;
+  width: 1.75rem;
+  height: 0.85rem;
+  margin-right: 0.6rem;
+  --hatch: 100% 100%;
+}
+.skills-chart {
+  display: grid;
+  gap: 2rem;
+}
+.skills-row {
+  display: grid;
+  gap: 0.75rem;
+}
+.skills-band {
+  display: grid;
+  gap: 4px;
+}
+/* Small screens: zones step across the page. */
+.skills-cell {
+  padding: 0.8rem 1rem;
+  margin-left: calc((var(--column) - 1) * 1.75rem);
+}
+.skills-cell li {
+  line-height: 1.5;
+}
+.skills-cell.zone-developing {
+  padding-left: 2.1rem;
+}
+
+@media (min-width: 56rem) {
+  .skills-key,
+  .skills-row {
+    --label: 22%;
+    display: grid;
+    grid-template-columns: var(--label) 1fr;
+    gap: 0;
+  }
+  .skills-key,
+  .skills-band {
+    grid-template-columns: 1.15fr 1fr 1fr;
+    gap: 4px;
+  }
+  .skills-key {
+    margin-left: var(--label);
+    margin-bottom: 1.5rem;
+  }
+  .skills-chart {
+    gap: 6px;
+  }
+  .skills-row {
+    align-items: stretch;
+  }
+  .skills-row > h3 {
+    padding: 1rem 1.5rem 0 0;
+  }
+  .skills-cell {
+    grid-column: var(--column);
+    margin: 0;
+    padding: 1rem 1.15rem 1.1rem;
+  }
+  .skills-cell.zone-developing {
+    padding-left: 2.25rem;
+  }
+}
+
+/* ---- principles ---- */
+
+.principle h3,
+.principle p {
+  transition: color 400ms;
+}
+@media (min-width: 56rem) {
+  .principle[data-active='false'] h3 {
+    color: color-mix(in oklab, var(--fg) 62%, var(--bg));
+  }
+}
+
+/* ---- direction ---- */
+
+.direction {
+  container-type: inline-size;
+  --inset: max(var(--gutter), (100cqw - var(--shell)) / 2 + var(--gutter));
+  display: grid;
+  gap: 2.5rem;
+}
+.direction-stage:first-child {
+  margin-right: var(--gutter);
+}
+.direction-stage:last-child {
+  margin-left: calc(var(--gutter) * 2);
+}
+.direction-bar > div {
+  min-height: clamp(12rem, 24vw, 21rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1.25rem 1.5rem 1.4rem;
+}
+/* Here the hatch takes whatever height the text leaves free. */
+.direction-bar.zone-developing {
+  --hatch: 0 0;
+}
+.direction-bar.zone-developing > div::before {
+  content: '';
+  flex: 1;
+  min-height: 3.5rem;
+  margin: -1.25rem -1.5rem 1.1rem;
+  background: repeating-linear-gradient(-45deg, var(--color-signal) 0 3px, transparent 3px 9px);
+}
+.direction-stage:first-child :is(.direction-bar > div, .direction-focus) {
+  padding-left: var(--gutter);
+}
+.direction-focus {
+  padding: 1.25rem 1.5rem 0;
+}
+.direction-focus li {
+  padding-block: 0.45rem;
+}
+
+@media (min-width: 56rem) {
+  .direction {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .direction-stage:first-child,
+  .direction-stage:last-child {
+    margin: 0;
+  }
+  .direction-stage:first-child :is(.direction-bar > div, .direction-focus) {
+    padding-left: var(--inset);
+  }
+}
+
+/* ---- projects ---- */
+
+.project-outline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2.25rem;
+}
+.project-outline > li {
+  padding: 0.7rem 1rem;
+}
+@media (min-width: 56rem) {
+  .project-outline {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+.case-study summary {
+  list-style: none;
+}
+.case-study summary::-webkit-details-marker {
+  display: none;
+}
+.case-study summary:focus-visible {
+  outline-offset: -4px;
+}
+.case-study-mark {
+  transition: rotate 320ms var(--ease-settle);
+}
+.case-study[open] .case-study-mark {
+  rotate: 45deg;
+}
+@supports (interpolate-size: allow-keywords) {
+  .case-study {
+    interpolate-size: allow-keywords;
+  }
+  .case-study::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 520ms var(--ease-settle),
+      content-visibility 520ms allow-discrete;
+  }
+  .case-study[open]::details-content {
+    height: auto;
+  }
+}
+
+/* ---- contact ---- */
+
+.contact-links > li {
+  border-top: 1.5px solid var(--fg);
+}
+.contact-links > li:last-child {
+  border-bottom: 1.5px solid var(--fg);
+}
+.contact-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding-block: clamp(0.9rem, 1.6vw, 1.5rem);
+  transition: padding 420ms var(--ease-settle);
+}
+.contact-address {
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+a.contact-link > svg {
+  width: clamp(1.5rem, 2.4vw, 2.25rem);
+  height: auto;
+  transition: transform 420ms var(--ease-settle);
+}
+@media (hover: hover) {
+  a.contact-link:hover {
+    padding-left: 1.25rem;
+  }
+  a.contact-link:hover > svg {
+    transform: translate(3px, -3px);
+  }
+}
