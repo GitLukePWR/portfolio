@@ -39,17 +39,9 @@ const plurals = { Desk: 'desks', Bench: 'benches' }
 const orderName = (index: number) =>
   `${days[orders[index]!.day]}’s ${plurals[orders[index]!.product]}`
 
-/** For example, "20 desks × 4 legs = 80 legs", for each part of an order. */
-const workings = orders.map(({ product, quantity }, index) => {
-  const needs = requirements
-    .filter((item) => item.order === index)
-    .map((item) => `${item.quantity} ${item.part.toLowerCase()}s`)
-  return `${quantity} ${plurals[product]} need ${needs.slice(0, -1).join(', ')} and ${needs.at(-1)}.`
-})
-
 /** What to say while the working runs. Time goes from 0 to 3, see the CSS. */
 const narrate = (time: number) => {
-  if (time < 1) return workings[Math.min(orders.length - 1, Math.floor(time * orders.length))]!
+  if (time < 1) return 'Each order breaks down into its parts.'
   if (time <= 2) return 'Each part is needed by the day its order is due.'
   return 'So each one moves earlier by its lead time.'
 }
@@ -99,11 +91,13 @@ export function PlannerFigure() {
       t.set(next === 'parts' ? 1 : 3)
     } else if (next === 'parts') {
       setNarration(narrate(0))
-      await animate(t, 1, { duration: 1.1 * orders.length, ease: 'linear' })
+      await animate(t, 1, { duration: 0.65 * orders.length, ease: 'linear' })
     } else {
       setNarration(narrate(1))
       await animate(t, 2, { duration: 1, ease: 'linear' })
       await animate(t, 3, { duration: 0.5 * parts.length, delay: 0.8, ease: 'linear' })
+      // Let the finished plan settle before the controls appear.
+      await new Promise((resolve) => setTimeout(resolve, 1200))
     }
 
     setNarration(null)
