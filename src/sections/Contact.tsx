@@ -1,15 +1,18 @@
 import { ArrowUpRight } from 'lucide-react'
-import { EndSpace } from '../components/EndSpace'
 import { Reveal } from '../components/Reveal'
 import { contact, profile } from '../content/profile'
 
+/**
+ * Slightly taller than the largest the window can get (lvh), so this section
+ * still fills the screen at the end of the page when a phone hides its toolbar.
+ */
 export function Contact() {
   return (
     <section
       id="contact"
       data-tone="signal"
       aria-labelledby="contact-heading"
-      className="flex min-h-[calc(100svh-var(--header-h)+var(--end-space,0px))] flex-col pt-(--section-y)"
+      className="flex min-h-[calc(100lvh-var(--header-h)+2rem)] flex-col pt-(--section-y) pb-8"
     >
       <div className="shell flex grow flex-col justify-between gap-y-16">
         <Reveal as="h2" id="contact-heading" className="heading max-w-[16ch]">
@@ -45,7 +48,6 @@ export function Contact() {
           </footer>
         </div>
       </div>
-      <EndSpace />
     </section>
   )
 }

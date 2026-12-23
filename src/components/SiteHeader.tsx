@@ -51,8 +51,7 @@ function useReadingPosition(items: NavItem[]) {
       if (!bar) return
 
       const top = bar.offsetHeight
-      const spare = document.querySelector<HTMLElement>('[data-end-space]')?.offsetHeight ?? 0
-      const range = document.documentElement.scrollHeight - window.innerHeight - spare
+      const range = document.documentElement.scrollHeight - window.innerHeight
       const page = range > 0 ? Math.min(1, Math.max(0, window.scrollY / range)) : 0
       const line = top + page * (window.innerHeight - top)
       bar.style.setProperty('--page', page.toFixed(4))
