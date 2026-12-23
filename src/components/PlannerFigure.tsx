@@ -99,11 +99,11 @@ export function PlannerFigure() {
       t.set(next === 'parts' ? 1 : 3)
     } else if (next === 'parts') {
       setNarration(narrate(0))
-      await animate(t, 1, { duration: 1.6 * orders.length, ease: 'linear' })
+      await animate(t, 1, { duration: 1.1 * orders.length, ease: 'linear' })
     } else {
       setNarration(narrate(1))
-      await animate(t, 2, { duration: 1.5, ease: 'linear' })
-      await animate(t, 3, { duration: 0.8 * parts.length, delay: 1.3, ease: 'linear' })
+      await animate(t, 2, { duration: 1, ease: 'linear' })
+      await animate(t, 3, { duration: 0.5 * parts.length, delay: 0.8, ease: 'linear' })
     }
 
     setNarration(null)
