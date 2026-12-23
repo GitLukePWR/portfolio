@@ -1,4 +1,10 @@
-import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from 'motion/react'
+import {
+  animate,
+  inView,
+  useMotionValue,
+  useMotionValueEvent,
+  useReducedMotion,
+} from 'motion/react'
 import {
   useCallback,
   useEffect,
@@ -15,6 +21,10 @@ import './planner-figure.css'
 const requirements = explode(orders)
 const maxLeadTime = longestLeadTime(orders)
 const quantityStep = 5
+
+/** Milliseconds. Reading time covers the headline and introduction above. */
+const readingTime = 10_000
+const pauseBeforePlaying = 2000
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
 
@@ -41,6 +51,7 @@ const place = (row: number, day: number) => ({ '--row': row, '--day': day })
 
 export function PlannerFigure() {
   const figure = useRef<HTMLElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const touched = useRef(false)
   const reducedMotion = useReducedMotion()
@@ -79,17 +90,32 @@ export function PlannerFigure() {
     [reducedMotion, t],
   )
 
-  // Play once on arrival. Stop for good as soon as someone takes the handle.
+  // Play once, when the reader gets here. If it is already in view on arrival,
+  // leave time to read the introduction first. Taking the handle stops it for good.
   useEffect(() => {
     if (reducedMotion) {
       t.set(2)
       return
     }
-    const timers = [
-      setTimeout(() => !touched.current && goTo(1), 1100),
-      setTimeout(() => !touched.current && goTo(2), 3900),
-    ]
-    return () => timers.forEach(clearTimeout)
+    const timers: number[] = []
+    const step = (target: number, delay: number) =>
+      timers.push(window.setTimeout(() => !touched.current && goTo(target), delay))
+
+    const stopWatching = inView(
+      stageRef.current!,
+      () => {
+        stopWatching()
+        const scrolledHere = window.scrollY > 0
+        const wait = scrolledHere ? pauseBeforePlaying : readingTime - performance.now()
+        step(1, wait)
+        step(2, wait + 4500)
+      },
+      { amount: 0.9 },
+    )
+    return () => {
+      stopWatching()
+      timers.forEach(clearTimeout)
+    }
   }, [goTo, reducedMotion, t])
 
   const markChanged = () => setPublished(false)
@@ -146,7 +172,15 @@ export function PlannerFigure() {
   const difference = current ? current.quantity - current.required : 0
 
   return (
-    <figure ref={figure} className="planner">
+    <figure ref={figure} className="planner" aria-labelledby="planner-title">
+      <div className="mb-7">
+        <h2 id="planner-title" className="title">
+          Here’s a small one to try.
+        </h2>
+        <p className="mt-1 text-(--fg-soft)">
+          It works out which parts to make, and when, so every order is ready on time.
+        </p>
+      </div>
       <div className="grid gap-x-6 gap-y-3 md:grid-cols-12 md:items-start">
         <div className="min-h-[4.25rem] md:col-span-5">
           {current ? (
@@ -198,7 +232,12 @@ export function PlannerFigure() {
         </div>
       </div>
 
-      <div className="planner-stage" role="group" aria-label="The plan, by part and day">
+      <div
+        ref={stageRef}
+        className="planner-stage"
+        role="group"
+        aria-label="The plan, by part and day"
+      >
         {days.map((day, index) => (
           <span
             key={day}

@@ -4,8 +4,8 @@
  */
 export const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const
 
-export const products = ['Desk', 'Bench', 'Shelf'] as const
-export const parts = ['Drawer', 'Panel', 'Leg', 'Bracket'] as const
+export const products = ['Desk', 'Bench'] as const
+export const parts = ['Drawer', 'Panel', 'Leg'] as const
 
 export type Product = (typeof products)[number]
 export type Part = (typeof parts)[number]
@@ -19,7 +19,6 @@ export interface Order {
 
 export const orders: readonly Order[] = [
   { product: 'Desk', day: 3, quantity: 20 },
-  { product: 'Shelf', day: 3, quantity: 10 },
   { product: 'Bench', day: 4, quantity: 30 },
   { product: 'Desk', day: 4, quantity: 15 },
 ]
@@ -28,7 +27,6 @@ export const orders: readonly Order[] = [
 export const recipes: Readonly<Record<Product, Partial<Record<Part, number>>>> = {
   Desk: { Drawer: 1, Panel: 1, Leg: 4 },
   Bench: { Panel: 2, Leg: 4 },
-  Shelf: { Panel: 4, Bracket: 8 },
 }
 
 export type LeadTimes = Readonly<Record<Part, number>>
@@ -38,5 +36,4 @@ export const defaultLeadTimes: LeadTimes = {
   Drawer: 3,
   Panel: 2,
   Leg: 1,
-  Bracket: 1,
 }

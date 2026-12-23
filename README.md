@@ -2,7 +2,7 @@
 
 A personal site about data, automation and engineering in manufacturing.
 
-The idea behind the design is **a tool you can use**. The hero takes four finished
+The idea behind the design is **a tool you can use**. The hero takes three finished
 orders, breaks them into parts and plans each part back from its order. Visitors
 can change the plan. The rest of the site uses the same visual language.
 

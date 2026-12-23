@@ -29,7 +29,8 @@
 
 .planner-stage {
   position: relative;
-  height: calc(var(--h) * 8);
+  /* A row for the days, two products and three parts. */
+  height: calc(var(--h) * 6);
   container-type: inline-size;
   line-height: 1;
 }

@@ -27,15 +27,15 @@ describe('schedule', () => {
 
   it('adds up parts that different orders need on the same day', () => {
     const cell = schedule(requirements, defaultLeadTimes).find(
-      ({ part, day }) => part === 'Panel' && day === 1,
+      ({ part, day }) => part === 'Panel' && day === 2,
     )
-    expect(cell?.required).toBe(60)
+    expect(cell?.required).toBe(75)
     expect(cell?.sources).toHaveLength(2)
   })
 
   it('never loses a part, whatever the lead times', () => {
     for (let days = 0; days <= longestLeadTime(orders); days++) {
-      const leadTimes = { Drawer: days, Panel: days, Leg: days, Bracket: days }
+      const leadTimes = { Drawer: days, Panel: days, Leg: days }
       const planned = schedule(requirements, leadTimes)
       for (const part of parts) {
         const ofPart = (item: { part: string }) => item.part === part
@@ -46,10 +46,10 @@ describe('schedule', () => {
 
   it('keeps what was needed when a quantity is changed, including to zero', () => {
     const planned = schedule(requirements, defaultLeadTimes, {
-      [cellKey('Panel', 1)]: 0,
+      [cellKey('Panel', 2)]: 0,
     })
-    const cell = planned.find(({ part, day }) => part === 'Panel' && day === 1)
-    expect(cell).toMatchObject({ required: 60, quantity: 0 })
+    const cell = planned.find(({ part, day }) => part === 'Panel' && day === 2)
+    expect(cell).toMatchObject({ required: 75, quantity: 0 })
   })
 
   it('refuses a lead time that starts before the week does', () => {
