@@ -52,7 +52,7 @@ export interface Principle {
   cue: string
   note: string
   /** Which arrangement of bars illustrates it. See components/PrincipleBars.tsx. */
-  figure: 'return' | 'base' | 'door' | 'opening' | 'closer' | 'steady'
+  figure: 'return' | 'parts' | 'door' | 'gap' | 'steps' | 'repair'
 }
 
 export interface DirectionStage {

@@ -19,59 +19,60 @@ const arrangements: Record<Figure, Bar[]> = {
     [0, 60, 120, 10],
     [0, 74, 120, 10],
   ],
-  // Cost first, below the line. Then the return climbs past it.
+  // Three jobs. Pale is the time each one still takes, orange is the time given back.
   return: [
-    [0, 54, 16, 28],
-    [20.8, 54, 16, 15],
-    [41.6, 45, 16, 9, 'signal'],
-    [62.4, 32, 16, 22, 'signal'],
-    [83.2, 17, 16, 37, 'signal'],
-    [104, 0, 16, 54, 'signal'],
+    [0, 6, 44, 20],
+    [48, 6, 72, 20, 'signal'],
+    [0, 35, 26, 20],
+    [30, 35, 90, 20, 'signal'],
+    [0, 64, 60, 20],
+    [64, 64, 56, 20, 'signal'],
   ],
-  // Assumptions stacked up on the one thing that is known.
-  base: [
-    [26, 2, 62, 9, 'outline'],
-    [8, 16, 84, 9, 'outline'],
-    [34, 30, 80, 9, 'outline'],
-    [2, 44, 74, 9, 'outline'],
-    [18, 58, 96, 9, 'outline'],
-    [0, 72, 120, 16, 'signal'],
+  // The problem broken into parts. Assumptions drop out and what is true is left.
+  parts: [
+    [0, 4, 46, 24, 'outline'],
+    [51, 4, 69, 24, 'outline'],
+    [0, 33, 28, 51, 'outline'],
+    [33, 33, 50, 30, 'signal'],
+    [88, 33, 32, 51, 'outline'],
+    [33, 68, 50, 16, 'outline'],
   ],
-  // One bar has moved across. Its old place is still there to go back to.
+  // Through the gap in the wall, with the way back still open. Each side of the
+  // wall is two overlapping bars.
   door: [
-    [0, 4, 56, 12],
-    [0, 21, 56, 12],
-    [0, 38, 56, 12, 'outline'],
-    [64, 38, 56, 12, 'signal'],
-    [0, 55, 56, 12],
-    [0, 72, 56, 12],
+    [53, 0, 14, 16],
+    [53, 14, 14, 16],
+    [0, 35, 47, 18, 'outline'],
+    [73, 35, 47, 18, 'signal'],
+    [53, 58, 14, 16],
+    [53, 72, 14, 16],
   ],
-  // A solid view, with one place deliberately left open.
-  opening: [
-    [0, 6, 36, 36],
-    [42, 6, 36, 36],
-    [84, 6, 36, 36, 'open'],
-    [0, 48, 36, 36],
-    [42, 48, 36, 36],
-    [84, 48, 36, 36],
+  // My view has a gap in it. Someone else is holding the piece that fits.
+  gap: [
+    [0, 4, 34, 26],
+    [39, 4, 34, 26, 'open'],
+    [86, 4, 34, 26, 'signal'],
+    [0, 35, 34, 26],
+    [39, 35, 34, 26],
+    [0, 66, 73, 18],
   ],
-  // Each attempt gets nearer to the line.
-  closer: [
-    [0, 4, 34, 10],
-    [0, 18, 62, 10],
-    [0, 32, 80, 10],
-    [0, 46, 92, 10],
-    [0, 60, 100, 10],
-    [0, 74, 104, 10, 'signal'],
+  // It already works. Each version is one small, even step up from the last.
+  steps: [
+    [0, 49, 16, 37],
+    [20.8, 41, 16, 45],
+    [41.6, 33, 16, 53],
+    [62.4, 25, 16, 61],
+    [83.2, 17, 16, 69],
+    [104, 9, 16, 77, 'signal'],
   ],
-  // Everything around it shifts. One bar stays put.
-  steady: [
-    [0, 22, 16, 48, 'outline'],
-    [20.8, 2, 16, 40, 'outline'],
-    [41.6, 40, 16, 46, 'outline'],
-    [62.4, 6, 16, 78, 'signal'],
-    [83.2, 30, 16, 34, 'outline'],
-    [104, 10, 16, 58, 'outline'],
+  // The support that broke has been replaced, and it carries the load again.
+  repair: [
+    [0, 6, 120, 14],
+    [0, 24, 15, 60],
+    [26.25, 24, 15, 60],
+    [52.5, 24, 15, 60],
+    [78.75, 24, 15, 60, 'signal'],
+    [105, 24, 15, 60],
   ],
 }
 
@@ -82,12 +83,6 @@ const fills = {
   outline: dashed,
   open: dashed,
 }
-
-/** Reference lines: break-even for the return, and the target being closed in on. */
-const lines: { figure: Figure; from: [number, number]; to: [number, number] }[] = [
-  { figure: 'return', from: [0, 54], to: [120, 54] },
-  { figure: 'closer', from: [104.5, 0], to: [104.5, 88] },
-]
 
 export function PrincipleBars({ figure, className }: { figure: Figure; className?: string }) {
   const reducedMotion = useReducedMotion()
@@ -107,20 +102,6 @@ export function PrincipleBars({ figure, className }: { figure: Figure; className
               ? { duration: 0 }
               : { duration: 0.75, delay: index * 0.045, ease: [0.3, 0.1, 0.1, 1] }
           }
-        />
-      ))}
-      {lines.map(({ figure: owner, from, to }) => (
-        <m.line
-          key={owner}
-          x1={from[0]}
-          y1={from[1]}
-          x2={to[0]}
-          y2={to[1]}
-          stroke="var(--color-pale)"
-          strokeWidth={0.8}
-          initial={false}
-          animate={{ opacity: figure === owner ? 1 : 0 }}
-          transition={{ duration: reducedMotion ? 0 : 0.4 }}
         />
       ))}
     </svg>

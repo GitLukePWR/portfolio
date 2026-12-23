@@ -51,7 +51,7 @@ export const principles: Principle[] = [
     title: 'First principles.',
     cue: 'What is actually true here?',
     note: 'Before I change anything, I break the problem down to what’s true and drop the assumptions. Then I keep the solution as simple as I can.',
-    figure: 'base',
+    figure: 'parts',
   },
   {
     title: 'Bias for action.',
@@ -63,18 +63,18 @@ export const principles: Principle[] = [
     title: 'Strong opinions, loosely held.',
     cue: 'What would change my mind?',
     note: 'I’ll say what I think and why. If someone shows me I’m wrong, I’ll change my mind. The people doing the job know things I don’t.',
-    figure: 'opening',
+    figure: 'gap',
   },
   {
     title: 'Kaizen.',
     cue: '1% better today.',
     note: 'First principles gets me to the right fix. Kaizen is what happens next. Once it works, I keep improving it in small steps.',
-    figure: 'closer',
+    figure: 'steps',
   },
   {
     title: 'Stoicism.',
     cue: 'Is this in my control?',
     note: 'When something breaks, I own the part I can control. I get it working, then find out why it broke. I don’t waste time on blame.',
-    figure: 'steady',
+    figure: 'repair',
   },
 ]
