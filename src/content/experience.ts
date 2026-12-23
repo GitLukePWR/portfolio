@@ -44,7 +44,7 @@ export const principles: Principle[] = [
   {
     title: 'Business value first.',
     cue: 'What’s the return?',
-    note: 'Everything I do should have a clear ROI, whether that’s time saved, fewer mistakes or a better decision. If I can’t see one, I question whether it’s worth doing.',
+    note: 'Pipelines, dashboards and automation are just tools. I build them to save time, cut mistakes and help people make better decisions. If the ROI isn’t clear, I look for where my time would add more.',
     figure: 'return',
   },
   {
