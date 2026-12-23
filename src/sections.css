@@ -251,17 +251,12 @@ html:has(.site-menu[open]) {
 
 /* ---- principles ---- */
 
-.principle-cue {
-  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
-  line-height: 1.25;
-}
 .principle h3,
 .principle p {
   transition: color 400ms;
 }
 @media (min-width: 56rem) {
-  .principle[data-active='false'] h3,
-  .principle[data-active='false'] .principle-cue {
+  .principle[data-active='false'] h3 {
     color: color-mix(in oklab, var(--fg) 62%, var(--bg));
   }
 }

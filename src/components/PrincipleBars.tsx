@@ -28,7 +28,7 @@ const arrangements: Record<Figure, Bar[]> = {
     [83.2, 17, 16, 37, 'signal'],
     [104, 0, 16, 54, 'signal'],
   ],
-  // Assumptions stacked up on the one thing that is known.
+  // Habits and assumptions stacked up on the one thing that is known.
   base: [
     [26, 2, 62, 9, 'outline'],
     [8, 16, 84, 9, 'outline'],
@@ -36,15 +36,6 @@ const arrangements: Record<Figure, Bar[]> = {
     [2, 44, 74, 9, 'outline'],
     [18, 58, 96, 9, 'outline'],
     [0, 72, 120, 16, 'signal'],
-  ],
-  // One bar has moved across. Its old place is still there to go back to.
-  door: [
-    [0, 4, 56, 12],
-    [0, 21, 56, 12],
-    [0, 38, 56, 12, 'outline'],
-    [64, 38, 56, 12, 'signal'],
-    [0, 55, 56, 12],
-    [0, 72, 56, 12],
   ],
   // A solid view, with one place deliberately left open.
   opening: [
@@ -64,14 +55,14 @@ const arrangements: Record<Figure, Bar[]> = {
     [0, 60, 100, 10],
     [0, 74, 104, 10, 'signal'],
   ],
-  // Everything around it shifts. One bar stays put.
-  steady: [
-    [0, 22, 16, 48, 'outline'],
-    [20.8, 2, 16, 40, 'outline'],
-    [41.6, 40, 16, 46, 'outline'],
-    [62.4, 6, 16, 78, 'signal'],
-    [83.2, 30, 16, 34, 'outline'],
-    [104, 10, 16, 58, 'outline'],
+  // One support has been replaced, and the load rests on it again.
+  repair: [
+    [0, 6, 120, 14],
+    [0, 24, 15, 60],
+    [26.25, 24, 15, 60],
+    [52.5, 24, 15, 60],
+    [78.75, 24, 15, 60, 'signal'],
+    [105, 24, 15, 60],
   ],
 }
 

@@ -27,7 +27,7 @@ export function Section({ id, tone, heading, intro, className = '', children }: 
           <Reveal
             as="p"
             delay={0.08}
-            className="max-w-[34rem] self-end text-lead md:col-span-5 md:col-start-8"
+            className="max-w-[34rem] self-end text-lead text-balance md:col-span-5 md:col-start-8"
           >
             {intro}
           </Reveal>

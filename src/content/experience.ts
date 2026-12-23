@@ -36,45 +36,34 @@ export const problems: Problem[] = [
 ]
 
 export const thinking = {
-  heading: 'How I work.',
-  intro: 'One question decides what’s worth doing. Five rules shape how I do it.',
+  heading: 'What I’m like to work with.',
+  intro: 'I take the whole problem apart to understand it, then fix it a piece at a time.',
 }
 
 export const principles: Principle[] = [
   {
-    title: 'Business value first.',
-    cue: 'What’s the return?',
-    note: 'I want a clear return on everything I work on, whether that’s time saved, fewer mistakes or a better decision. If I can’t say what it is, I’m not ready to build.',
+    title: 'What’s it worth?',
+    note: 'Everything I build should pay its way. If I can’t say what it would save, or what it would stop going wrong, I’m not ready to start. If I can, I know what to check once it’s in use.',
     figure: 'return',
   },
   {
-    title: 'First principles.',
-    cue: 'What is actually true here?',
-    note: 'Break the problem down to what’s known. Question the rest, including “we’ve always done it this way”. Then build the simplest thing that solves it.',
+    title: '“Can we have another report?”',
+    note: 'Maybe. First I want to know what decision it’s for, and which parts of the problem are fact and which are habit. If one number would settle it, that’s what I’ll build.',
     figure: 'base',
   },
   {
-    title: 'Bias for action.',
-    cue: 'Is this a two-way door?',
-    note: 'If a decision is easy to undo, make it now and learn from what happens. Save the long discussions for the ones you can’t take back.',
-    figure: 'door',
-  },
-  {
-    title: 'Strong opinions, loosely held.',
-    cue: 'What would change my mind?',
-    note: 'Take a clear view and say what it’s based on. Then go looking for what would prove it wrong, starting with the people who do the job.',
+    title: 'Tell me where I’m wrong.',
+    note: 'I’ll have a view, and I’ll say what it’s based on. But the people doing the job know things the data doesn’t show, and I want to hear them while it’s still cheap to change course.',
     figure: 'opening',
   },
   {
-    title: 'Kaizen.',
-    cue: '1% better today.',
-    note: 'Continuous improvement, in small steps. Before rebuilding a whole process, find the one change that gets most of the gain.',
+    title: 'The first version is small.',
+    note: 'The people using it will show me what to improve next, and it gets better a bit at a time from there. If a change is easy to undo, I’d sooner try it than book a meeting about it. If it isn’t, I slow down.',
     figure: 'closer',
   },
   {
-    title: 'Stoicism.',
-    cue: 'Is this in my control?',
-    note: 'Plans change and systems break. Put the effort into the part I can affect, and let go of the rest.',
-    figure: 'steady',
+    title: 'Broken things bother me.',
+    note: 'If something I look after stops working, getting people moving again comes first. Then I find the cause and fix what’s in my control, so it’s less likely to happen again.',
+    figure: 'repair',
   },
 ]
