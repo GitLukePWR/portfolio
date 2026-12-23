@@ -2,9 +2,9 @@
 
 A personal site about data, automation and engineering in manufacturing.
 
-The idea behind the design is **raw data becoming a plan**. The hero takes eight
-messy order lines, cleans them and schedules them. The rest of the site uses the
-same visual language.
+The idea behind the design is **messy data becoming something useful**. The hero takes eight
+messy rows of planned and actual figures, cleans them and builds a report. The rest
+of the site uses the same visual language.
 
 ## Run it
 
@@ -76,7 +76,7 @@ React, TypeScript, Vite, Tailwind CSS and Motion. There is no backend.
 ```
 src/
   content/     every word on the site, typed
-  pipeline/    the code behind the hero: parse, clean, plan (with tests)
+  pipeline/    the code behind the hero: parse, clean, report (with tests)
   sections/    one file per section of the page
   components/  header, hero graphic, reveal effect, principle drawings
   styles.css   design tokens and base styles

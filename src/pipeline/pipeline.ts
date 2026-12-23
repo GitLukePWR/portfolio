@@ -1,12 +1,12 @@
 /**
- * The three steps behind the hero graphic: parse, clean, plan.
+ * The three steps behind the hero graphic: parse, clean, report.
  *
  * The rows are invented (see rows.ts) but the work is real. The page runs this
  * code to decide where every token and bar goes, and pipeline.test.ts covers it.
  */
-import { dailyRate as defaultRates, days } from './rows'
+import { days } from './rows'
 
-export type FieldName = 'order' | 'day' | 'line' | 'quantity'
+export type FieldName = 'day' | 'planned' | 'actual'
 
 /** A field as it was written, and where it sat in the original text. */
 export interface RawField {
@@ -24,39 +24,36 @@ export interface ReceivedRow {
 export interface CleanRecord {
   /** Index of the received row this record was read from. */
   row: number
-  order: string
   /** 0 is Monday. */
   day: number
+  planned: number
   /** Null when the source did not say. We never guess it. */
-  line: number | null
-  quantity: number
+  actual: number | null
   /** Indexes of later rows that turned out to be the same record. */
   duplicates: number[]
 }
 
-export interface PlannedRun {
+export interface ReportedDay {
   row: number
-  order: string
-  line: number
-  quantity: number
-  /** Position on the week, in days. 1.5 means halfway through Tuesday. */
-  start: number
-  length: number
+  day: number
+  planned: number
+  actual: number
+  /** Actual minus planned. Negative means the day fell short. */
+  difference: number
 }
 
 export interface PipelineResult {
   received: ReceivedRow[]
   cleaned: CleanRecord[]
-  planned: PlannedRun[]
-  held: CleanRecord[]
+  reported: ReportedDay[]
+  missing: CleanRecord[]
   counts: {
     received: number
     formats: number
-    cleaned: number
     merged: number
-    planned: number
-    held: number
-    lines: number
+    onPlan: number
+    short: number
+    missing: number
   }
 }
 
@@ -64,19 +61,19 @@ export interface PipelineResult {
 const formats: ReadonlyArray<{ name: string; pattern: RegExp }> = [
   {
     name: 'system export',
-    pattern: /^(?<order>\d{10}) (?<day>\d{8}) (?<line>LINE_\d{2}) (?<quantity>\d+\.\d{3}) EA$/d,
+    pattern: /^(?<day>\d{8}) PLAN (?<planned>\d+\.\d{3}) ACT (?<actual>\d+\.\d{3})$/d,
   },
   {
     name: 'spreadsheet',
-    pattern: /^(?<order>\d+) \| (?<day>\d{2}\/\d{2}\/\d{2}) \| (?<line>L\d|) \| (?<quantity>[\d,]+)$/d,
+    pattern: /^(?<day>\d{2}\/\d{2}\/\d{2}) \| (?<planned>[\d,]+) \| (?<actual>[\d,]*)$/d,
   },
   {
     name: 'message',
-    pattern: /^(?<order>\d+) (?<day>[a-z]{3}), (?<line>line \d), (?<quantity>[\d.]+k?)$/d,
+    pattern: /^(?<day>[a-z]{3}), plan (?<planned>[\d.]+k?), did (?<actual>[\d.]+k?)$/d,
   },
   {
     name: 'list',
-    pattern: /^(?<order>\d+); (?<day>\d{2}\.\d{2}\.\d{4}); (?<line>\d?); (?<quantity>\d+)$/d,
+    pattern: /^(?<day>\d{2}\.\d{2}\.\d{4}); (?<planned>\d+); (?<actual>\d*)$/d,
   },
 ]
 
@@ -97,10 +94,9 @@ export function parseRow(text: string, index: number): ReceivedRow {
       text,
       format: name,
       fields: {
-        order: field('order'),
         day: field('day'),
-        line: field('line'),
-        quantity: field('quantity'),
+        planned: field('planned'),
+        actual: field('actual'),
       },
     }
   }
@@ -124,15 +120,10 @@ function toWeekday(raw: string): number {
 
   // getUTCDay counts from Sunday. Shift it so Monday is 0.
   const weekday = (new Date(Date.UTC(year, month - 1, date)).getUTCDay() + 6) % 7
-  if (!Number.isInteger(weekday) || weekday >= days.length) {
-    throw new Error(`"${raw}" is not a working day`)
+  if (!Number.isInteger(weekday)) {
+    throw new Error(`"${raw}" is not a date`)
   }
   return weekday
-}
-
-function toLine(raw: string): number | null {
-  const digits = raw.match(/\d+/)
-  return digits ? Number(digits[0]) : null
 }
 
 function toQuantity(raw: string): number {
@@ -147,80 +138,61 @@ export function clean(rows: readonly ReceivedRow[]): CleanRecord[] {
   for (const { index, fields } of rows) {
     const record: CleanRecord = {
       row: index,
-      order: String(Number(fields.order.text)),
       day: toWeekday(fields.day.text),
-      line: toLine(fields.line.text),
-      quantity: toQuantity(fields.quantity.text),
+      planned: toQuantity(fields.planned.text),
+      actual: fields.actual.text ? toQuantity(fields.actual.text) : null,
       duplicates: [],
     }
 
     const twin = records.find(
       (other) =>
-        other.order === record.order &&
         other.day === record.day &&
-        other.line === record.line &&
-        other.quantity === record.quantity,
+        other.planned === record.planned &&
+        other.actual === record.actual,
     )
 
     if (twin) twin.duplicates.push(index)
     else records.push(record)
   }
 
-  return records
+  return records.sort((a, b) => a.day - b.day)
 }
 
-/** Put runs on their line in day order. A run waits if its line is busy. */
-export function plan(
-  records: readonly CleanRecord[],
-  rates: Readonly<Record<number, number>> = defaultRates,
-): { planned: PlannedRun[]; held: CleanRecord[] } {
-  const planned: PlannedRun[] = []
-  const held: CleanRecord[] = []
-  const lineFreeAt = new Map<number, number>()
+/** Compare each day with its plan. A day with no actual is listed, not scored. */
+export function report(records: readonly CleanRecord[]): {
+  reported: ReportedDay[]
+  missing: CleanRecord[]
+} {
+  const reported: ReportedDay[] = []
+  const missing: CleanRecord[] = []
 
-  const inOrder = [...records].sort((a, b) => a.day - b.day || a.order.localeCompare(b.order))
-
-  for (const record of inOrder) {
-    const rate = record.line === null ? undefined : rates[record.line]
-    if (record.line === null || rate === undefined) {
-      held.push(record)
-      continue
-    }
-
-    const start = Math.max(record.day, lineFreeAt.get(record.line) ?? 0)
-    const length = record.quantity / rate
-    lineFreeAt.set(record.line, start + length)
-    planned.push({
-      row: record.row,
-      order: record.order,
-      line: record.line,
-      quantity: record.quantity,
-      start,
-      length,
-    })
+  for (const record of records) {
+    const { row, day, planned, actual } = record
+    if (actual === null) missing.push(record)
+    else reported.push({ row, day, planned, actual, difference: actual - planned })
   }
 
-  return { planned, held }
+  return { reported, missing }
 }
 
 export function runPipeline(texts: readonly string[]): PipelineResult {
   const received = texts.map(parseRow)
   const cleaned = clean(received)
-  const { planned, held } = plan(cleaned)
+  const { reported, missing } = report(cleaned)
+  const short = reported.filter((day) => day.difference < 0).length
 
   return {
     received,
     cleaned,
-    planned,
-    held,
+    reported,
+    missing,
     counts: {
       received: received.length,
       formats: new Set(received.map((row) => row.format)).size,
-      cleaned: cleaned.length,
       merged: received.length - cleaned.length,
-      planned: planned.length,
-      held: held.length,
-      lines: new Set(planned.map((run) => run.line)).size,
+      onPlan: reported.length - short,
+      short,
+      missing: missing.length,
     },
   }
 }

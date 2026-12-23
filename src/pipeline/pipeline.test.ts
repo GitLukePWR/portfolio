@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { clean, parseRow, plan, runPipeline } from './pipeline'
+import { clean, parseRow, report, runPipeline } from './pipeline'
 import { days, receivedRows } from './rows'
 
 const result = runPipeline(receivedRows)
 
 describe('parseRow', () => {
   it('finds each field and its position in the original text', () => {
-    const row = parseRow('4073 | 02/03/27 | L3 | 2,500', 0)
+    const row = parseRow('03/03/27 | 1,500 | 1,520', 0)
     expect(row.format).toBe('spreadsheet')
     for (const field of Object.values(row.fields)) {
       expect(row.text.slice(field.start, field.start + field.text.length)).toBe(field.text)
@@ -14,69 +14,56 @@ describe('parseRow', () => {
   })
 
   it('refuses a row it does not recognise', () => {
-    expect(() => parseRow('4073 ???', 0)).toThrow(/known format/)
+    expect(() => parseRow('tue ???', 0)).toThrow(/known format/)
   })
 })
 
 describe('clean', () => {
-  it('reads the same day from every format', () => {
+  it('reads the same day and figures from every format', () => {
     const rows = [
-      '0000000001 20270302 LINE_01 100.000 EA',
-      '2 tue, line 1, 100',
-      '3 | 02/03/27 | L1 | 100',
-      '4; 02.03.2027; 1; 100',
+      '20270302 PLAN 1400.000 ACT 1100.000',
+      'tue, plan 1.4k, did 1.1k',
+      '02/03/27 | 1,400 | 1,100',
+      '02.03.2027; 1400; 1100',
     ].map(parseRow)
-    expect(clean(rows).map((record) => days[record.day])).toEqual(['Tue', 'Tue', 'Tue', 'Tue'])
+    const records = clean(rows)
+    expect(records).toHaveLength(1)
+    expect(records[0]).toMatchObject({ day: 1, planned: 1400, actual: 1100, duplicates: [1, 2, 3] })
   })
 
   it('merges a duplicate that arrived in a different format', () => {
-    const record = result.cleaned.find((item) => item.order === '4071')
-    expect(record?.duplicates).toEqual([3])
+    expect(result.cleaned.find((record) => record.day === 0)?.duplicates).toEqual([3])
   })
 
-  it('keeps two rows that share an order number but disagree', () => {
-    const rows = ['1; 01.03.2027; 1; 100', '1; 01.03.2027; 1; 200'].map(parseRow)
+  it('keeps two rows for the same day that disagree', () => {
+    const rows = ['01.03.2027; 100; 90', '01.03.2027; 100; 80'].map(parseRow)
     expect(clean(rows)).toHaveLength(2)
   })
 })
 
-describe('plan', () => {
-  it('holds a record with no line and does not guess one', () => {
-    expect(result.held.map((record) => record.order)).toEqual(['4076'])
-    expect(result.planned.some((run) => run.order === '4076')).toBe(false)
+describe('report', () => {
+  it('works out the difference from plan', () => {
+    const { reported } = report(clean([parseRow('01.03.2027; 100; 90', 0)]))
+    expect(reported[0]?.difference).toBe(-10)
   })
 
-  it('never overlaps two runs on a line', () => {
-    for (const run of result.planned) {
-      const clashes = result.planned.filter(
-        (other) =>
-          other !== run &&
-          other.line === run.line &&
-          other.start < run.start + run.length &&
-          run.start < other.start + other.length,
-      )
-      expect(clashes).toEqual([])
-    }
+  it('lists a day with no actual and does not guess one', () => {
+    expect(result.missing.map((record) => days[record.day])).toEqual(['Sat'])
+    expect(result.reported.some((day) => days[day.day] === 'Sat')).toBe(false)
   })
 
-  it('makes a run wait when its line is busy', () => {
-    const { planned } = plan(
-      clean(['1; 01.03.2027; 1; 2000', '2; 02.03.2027; 1; 1000'].map(parseRow)),
-      { 1: 1000 },
-    )
-    expect(planned[1]?.start).toBe(2)
+  it('does not mistake a zero for a missing figure', () => {
+    expect(report(clean([parseRow('01.03.2027; 100; 0', 0)])).missing).toEqual([])
   })
 })
 
 describe('runPipeline', () => {
   it('accounts for every row it received', () => {
     const { counts } = result
-    expect(counts.merged + counts.planned + counts.held).toBe(counts.received)
+    expect(counts.merged + counts.onPlan + counts.short + counts.missing).toBe(counts.received)
   })
 
-  it('keeps every run inside the week the hero draws', () => {
-    for (const run of result.planned) {
-      expect(run.start + run.length).toBeLessThanOrEqual(days.length)
-    }
+  it('gives the hero one record for each day of the week', () => {
+    expect(result.cleaned.map((record) => record.day)).toEqual(days.map((_, index) => index))
   })
 })

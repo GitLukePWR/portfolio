@@ -12,11 +12,20 @@ import { days, receivedRows } from '../pipeline/rows'
 import { countWord, sentenceCase } from '../lib/words'
 import './pipeline-figure.css'
 
-const { received, cleaned, planned, held, counts } = runPipeline(receivedRows)
+const { received, cleaned, reported, missing, counts } = runPipeline(receivedRows)
 
-const lines = [...new Set(planned.map((run) => run.line))].sort()
-const fieldNames: FieldName[] = ['order', 'day', 'line', 'quantity']
-const columnLabels = { order: 'Order', day: 'Day', line: 'Line', quantity: 'Quantity', note: 'Note' }
+const fieldNames: FieldName[] = ['day', 'planned', 'actual']
+const columnLabels = {
+  day: 'Day',
+  planned: 'Planned',
+  actual: 'Actual',
+  difference: 'Difference',
+  note: 'Note',
+}
+
+/** The tallest value fills the chart. Gridlines sit every 500. */
+const top = Math.max(...cleaned.flatMap(({ planned, actual }) => [planned, actual ?? 0]))
+const gridlines = [500, 1000, 1500].filter((value) => value < top)
 
 /** How far along the line each raw row sits, 0 to 1. Only affects how it looks. */
 const indents = [0.02, 0.6, 0.27, 0.78, 0.4, 0, 0.88, 0.5]
@@ -26,22 +35,23 @@ const plural = (count: number, noun: string) => `${countWord(count)} ${noun}${co
 const stages = [
   {
     name: 'Received',
-    summary: `${sentenceCase(plural(counts.received, 'order line'))} arrive in ${plural(counts.formats, 'format')}.`,
+    summary: `${sentenceCase(plural(counts.received, 'row'))} arrive in ${plural(counts.formats, 'format')}.`,
   },
   {
     name: 'Cleaned',
-    summary: `${sentenceCase(plural(counts.merged, 'duplicate'))} merged. ${sentenceCase(plural(counts.held, 'row'))} held, because it names no line.`,
+    summary: `${sentenceCase(plural(counts.merged, 'duplicate'))} merged. ${sentenceCase(plural(counts.missing, 'day'))} flagged, because it has no actual figure.`,
   },
   {
-    name: 'Planned',
-    summary: `${sentenceCase(plural(counts.planned, 'run'))} planned across ${plural(counts.lines, 'line')}. ${sentenceCase(countWord(counts.held))} still held.`,
+    name: 'Reported',
+    summary: `${sentenceCase(plural(counts.onPlan, 'day'))} hit the plan. ${sentenceCase(countWord(counts.short))} fell short. ${sentenceCase(countWord(counts.missing))} still needs a figure.`,
   },
 ]
 
-/** Runs in the order they appear on the plan, for moving between them by keyboard. */
-const traceable = [...planned.map((run) => run.row), ...held.map((record) => record.row)]
+/** Rows in the order their bars appear, for moving between them by keyboard. */
+const traceable = cleaned.map((record) => record.row)
 
-const quantityFormat = new Intl.NumberFormat('en-GB')
+const figureFormat = new Intl.NumberFormat('en-GB')
+const differenceFormat = new Intl.NumberFormat('en-GB', { signDisplay: 'always' })
 
 /** Everything the CSS needs to place one received row at each stage. */
 const rows = received.map((row) => {
@@ -49,9 +59,12 @@ const rows = received.map((row) => {
     (record) => record.row === row.index || record.duplicates.includes(row.index),
   )
   const record = cleaned[position]!
-  const run = planned.find((item) => item.row === row.index)
-  const isHeld = held.some((item) => item.row === row.index)
-  const state = run ? 'planned' : isHeld ? 'held' : 'duplicate'
+  const day = reported.find((item) => item.row === row.index)
+  const isMissing = missing.some((item) => item.row === row.index)
+  const state = day ? (day.difference < 0 ? 'short' : 'met') : isMissing ? 'missing' : 'duplicate'
+  const name = days[record.day]!
+  const planned = figureFormat.format(record.planned)
+  const actual = record.actual === null ? '–' : figureFormat.format(record.actual)
 
   // Blank out the fields, so only the punctuation between them is left.
   const separators = [...row.text]
@@ -62,25 +75,21 @@ const rows = received.map((row) => {
   return {
     index: row.index,
     state,
-    order: record.order,
+    title: isMissing ? `${name}, no actual given` : `${name}, ${actual} against ${planned} planned`,
     sources: [record.row, ...record.duplicates].map((source) => received[source]!.text),
     separators: separators.join(''),
     fields: row.fields,
-    clean: {
-      order: record.order,
-      day: days[record.day],
-      line: record.line === null ? '–' : `Line ${record.line}`,
-      quantity: quantityFormat.format(record.quantity),
-    },
-    note: isHeld ? 'No line given' : record.duplicates.length > 0 && run ? 'Sent twice' : null,
+    clean: { day: name, planned, actual },
+    difference: day ? differenceFormat.format(day.difference).replace('-', '−') : null,
+    note: isMissing ? 'No actual' : record.duplicates.length > 0 && day ? 'Sent twice' : null,
     style: {
       '--i': row.index,
       '--k': position,
       '--len': row.text.length,
       '--indent': indents[row.index % indents.length],
-      '--lane': run ? lines.indexOf(run.line) : 0,
-      '--start': run ? run.start : record.day,
-      '--length': run ? run.length : 0,
+      '--day': record.day,
+      '--planned': record.planned / top,
+      '--value': (record.actual ?? record.planned) / top,
     } as CSSProperties,
   }
 })
@@ -128,13 +137,13 @@ export function PipelineFigure() {
     return () => timers.forEach(clearTimeout)
   }, [goTo, reducedMotion, t])
 
-  /** One tab stop for the whole plan. Arrow keys move between runs. */
-  const onRunKeyDown = (event: KeyboardEvent<HTMLButtonElement>, row: number) => {
+  /** One tab stop for the whole chart. Arrow keys move between days. */
+  const onBarKeyDown = (event: KeyboardEvent<HTMLButtonElement>, row: number) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
     if (!step) return
     event.preventDefault()
     const next = traceable[traceable.indexOf(row) + step]
-    figure.current?.querySelector<HTMLElement>(`[data-run="${next}"]`)?.focus()
+    figure.current?.querySelector<HTMLElement>(`[data-bar="${next}"]`)?.focus()
   }
 
   const onSliderKeyDown = (event: KeyboardEvent) => {
@@ -157,8 +166,8 @@ export function PipelineFigure() {
   }
 
   const current = stages[stage]!
-  const isPlan = stage === stages.length - 1
-  const traced = isPlan ? rows.find((row) => row.index === selected) : undefined
+  const isReport = stage === stages.length - 1
+  const traced = isReport ? rows.find((row) => row.index === selected) : undefined
 
   return (
     <figure ref={figure} className="pipeline">
@@ -166,7 +175,7 @@ export function PipelineFigure() {
         <div className="min-h-[4.25rem] md:col-span-5">
           {traced ? (
             <>
-              <p className="font-semibold">{traced.order} arrived as</p>
+              <p className="font-semibold">{traced.title}. Arrived as</p>
               {traced.sources.map((source) => (
                 <p key={source} className="font-mono text-[0.8125rem] leading-5 whitespace-pre">
                   {source}
@@ -211,7 +220,7 @@ export function PipelineFigure() {
       <div
         className="pipeline-stage"
         role="group"
-        aria-label="Planned runs"
+        aria-label="Planned against actual, by day"
         data-tracing={traced ? '' : undefined}
       >
         {/* Table furniture, for the cleaned stage. */}
@@ -228,44 +237,30 @@ export function PipelineFigure() {
         ))}
         {cleaned.map((record, index) => (
           <span
-            key={record.order}
+            key={record.row}
             className="pipeline-rule"
             data-for="clean"
             style={{ top: `calc(${index + 1} * var(--h))` }}
           />
         ))}
 
-        {/* Calendar furniture, for the planned stage. */}
-        {days.map((day, index) => (
+        {/* Chart furniture, for the reported stage. */}
+        <div className="pipeline-key" aria-hidden="true">
+          <span data-mark="planned">Planned</span>
+          <span data-mark="met">On plan</span>
+          <span data-mark="short">Below plan</span>
+        </div>
+        {[0, ...gridlines].map((value) => (
           <span
-            key={day}
-            className="pipeline-day"
-            aria-hidden="true"
-            style={{
-              left: `calc(var(--lane-label) + ${index} * (100% - var(--lane-label)) / ${days.length})`,
-            }}
-          >
-            {day}
-          </span>
-        ))}
-        {[...lines.map((line) => `Line ${line}`), 'Held'].map((label, index) => (
-          <span
-            key={label}
-            className="pipeline-label"
-            data-for="plan"
-            aria-hidden="true"
-            style={{ top: `calc(${1 + index * 2} * var(--h))` }}
-          >
-            {label}
-          </span>
-        ))}
-        {[...lines, 'held'].map((line, index) => (
-          <span
-            key={line}
+            key={value}
             className="pipeline-rule"
-            data-for="plan"
-            style={{ top: `calc(${1 + index * 2} * var(--h))` }}
-          />
+            data-for="report"
+            data-grid={value > 0 ? '' : undefined}
+            aria-hidden="true"
+            style={{ top: `calc(var(--base) - ${value / top} * var(--rise))` }}
+          >
+            {value > 0 && <span>{figureFormat.format(value)}</span>}
+          </span>
         ))}
 
         {/* The records themselves. */}
@@ -281,10 +276,10 @@ export function PipelineFigure() {
               <button
                 type="button"
                 className="pipeline-bar"
-                data-run={row.index}
-                disabled={!isPlan}
+                data-bar={row.index}
+                disabled={!isReport}
                 tabIndex={row.index === tabStop ? 0 : -1}
-                aria-label={`Order ${row.order}, ${row.state === 'held' ? 'held, no line given' : `${row.clean.line}, ${row.clean.quantity} units`}. Arrived as ${row.sources.join(' and ')}`}
+                aria-label={`${row.title}. Arrived as ${row.sources.join(' and ')}`}
                 onPointerEnter={(event) => {
                   if (event.pointerType === 'mouse') setSelected(row.index)
                 }}
@@ -297,8 +292,11 @@ export function PipelineFigure() {
                   setSelected(row.index)
                 }}
                 onBlur={() => setSelected(null)}
-                onKeyDown={(event) => onRunKeyDown(event, row.index)}
+                onKeyDown={(event) => onBarKeyDown(event, row.index)}
               />
+            )}
+            {(row.state === 'met' || row.state === 'short') && (
+              <span className="pipeline-target" aria-hidden="true" />
             )}
             <div className="pipeline-separators" aria-hidden="true">
               {row.separators}
@@ -315,6 +313,11 @@ export function PipelineFigure() {
                 <span data-form="clean">{row.clean[name]}</span>
               </div>
             ))}
+            {row.difference && (
+              <div className="pipeline-token" data-field="difference" aria-hidden="true">
+                <span data-form="clean">{row.difference}</span>
+              </div>
+            )}
             {row.note && (
               <div className="pipeline-token" data-field="note" aria-hidden="true">
                 <span data-form="clean">{row.note}</span>
@@ -325,8 +328,8 @@ export function PipelineFigure() {
       </div>
 
       <figcaption className="mt-4 text-small text-(--fg-soft)">
-        The orders are invented. The parsing, cleaning and planning are real, and run in your
-        browser. Select a run to see how it arrived.
+        The figures are invented. The parsing, cleaning and reporting are real, and run in your
+        browser. Select a day to see how it arrived.
       </figcaption>
     </figure>
   )

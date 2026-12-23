@@ -8,26 +8,34 @@
 .pipeline {
   --t: 0;
   --h: 2.5rem;
-  --lane-label: 3.25rem;
+  --axis: 0rem;
+  --gap: 4px;
   --raw-size: 0.75rem;
-  --col-order: 0cqw;
-  --col-day: 14.5cqw;
-  --col-line: 28cqw;
-  --col-quantity: 44cqw;
-  --col-note: 65cqw;
+  --col-day: 0cqw;
+  --col-planned: 15cqw;
+  --col-actual: 36cqw;
+  --col-difference: 55cqw;
+  --col-note: 79cqw;
+
+  /* The chart stands on --base. The tallest bar is --rise high. */
+  --base: calc(var(--h) * 7);
+  --rise: calc(var(--h) * 5.6);
 
   /* Visibility of the furniture around each stage. */
   --show-clean: clamp(0, (min(var(--t), 2 - var(--t)) - 0.6) / 0.4, 1);
-  --show-plan: clamp(0, (var(--t) - 1.45) / 0.55, 1);
+  --show-report: clamp(0, (var(--t) - 1.45) / 0.55, 1);
+
+  --met: oklch(0.7 0.055 164);
 }
 
 @media (min-width: 40rem) {
   .pipeline {
-    --lane-label: 5.5rem;
+    --axis: 4rem;
+    --gap: 10px;
     --raw-size: clamp(0.9375rem, 1.55vw, 1.5rem);
-    --col-day: 18cqw;
-    --col-line: 34cqw;
-    --col-quantity: 50cqw;
+    --col-planned: 18cqw;
+    --col-actual: 34cqw;
+    --col-difference: 50cqw;
     --col-note: 68cqw;
   }
 }
@@ -35,7 +43,6 @@
 @media (min-width: 56rem) {
   .pipeline {
     --h: 2.75rem;
-    --lane-label: 6.5rem;
   }
 }
 
@@ -73,10 +80,9 @@
 .pipeline-label[data-for='clean'] {
   opacity: var(--show-clean);
 }
-.pipeline-rule[data-for='plan'],
-.pipeline-label[data-for='plan'],
-.pipeline-day {
-  opacity: var(--show-plan);
+.pipeline-rule[data-for='report'],
+.pipeline-key {
+  opacity: var(--show-report);
 }
 
 .pipeline-label {
@@ -88,20 +94,57 @@
   font-size: 0.875rem;
 }
 
-.pipeline-day {
-  top: 0;
-  bottom: 0;
-  height: 100%;
-  border-left: 1px solid var(--rule);
-  padding-left: 0.5rem;
-  color: var(--fg-soft);
+/* Gridlines carry their value, so they only show where there is room for it. */
+.pipeline-rule[data-grid] {
+  display: none;
+}
+.pipeline-rule[data-grid] > span {
+  position: absolute;
+  left: calc(50vw - 50cqw);
+  bottom: 0.3rem;
   font-size: 0.875rem;
-  line-height: var(--h);
+  color: var(--fg-soft);
+}
+@media (min-width: 40rem) {
+  .pipeline-rule[data-grid] {
+    display: block;
+  }
+}
+
+.pipeline-key {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  height: var(--h);
+  font-size: 0.875rem;
+  color: var(--fg-soft);
+  white-space: nowrap;
+}
+.pipeline-key > span {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.pipeline-key > span::before {
+  content: '';
+  width: 0.8rem;
+  height: 0.8rem;
+  background: var(--met);
+}
+.pipeline-key > [data-mark='short']::before {
+  background: var(--color-signal);
+}
+.pipeline-key > [data-mark='planned']::before {
+  width: 1.1rem;
+  height: 3px;
+  background: var(--fg);
 }
 
 /* ---- records ---- */
 
 .pipeline-row {
+  --inset: 0.3rem;
+  --grow: -0.12;
   /* Rows start one after another, so progress is offset by --i. */
   --a0: clamp(0, (var(--t) - var(--i) * 0.055) / 0.6, 1);
   --b0: clamp(0, (var(--t) - 1 - var(--i) * 0.055) / 0.6, 1);
@@ -109,9 +152,8 @@
   --b: calc(var(--b0) * var(--b0) * (3 - 2 * var(--b0)));
   --raw-y: calc(var(--i) * var(--h));
   --clean-y: calc((var(--k) + 1) * var(--h));
-  --day-w: calc((100cqw - var(--lane-label)) / 5);
-  --bar-x: calc(var(--lane-label) + var(--start) * var(--day-w));
-  --bar-y: calc((1 + var(--lane) * 2) * var(--h) + 4px);
+  --day-w: calc((100cqw - var(--axis)) / 7);
+  --bar-x: calc(var(--axis) + var(--day) * var(--day-w));
   --indent-x: calc(var(--indent) * (100cqw - var(--len) * 1ch));
 }
 
@@ -139,34 +181,36 @@
 
 .pipeline-token {
   --raw-x: calc(var(--indent-x) + var(--ch) * 1ch);
-  --plan-x: calc(var(--bar-x) + 0.65rem);
-  --plan-y: calc(var(--bar-y) - 0.05rem);
+  --end-x: calc(var(--bar-x) + var(--inset));
+  --end-y: var(--base);
   transform: translate(
     calc(
-      (var(--raw-x) * (1 - var(--a)) + var(--col) * var(--a)) * (1 - var(--b)) + var(--plan-x) *
+      (var(--raw-x) * (1 - var(--a)) + var(--col) * var(--a)) * (1 - var(--b)) + var(--end-x) *
         var(--b)
     ),
     calc(
-      (var(--raw-y) * (1 - var(--a)) + var(--clean-y) * var(--a)) * (1 - var(--b)) + var(--plan-y) *
+      (var(--raw-y) * (1 - var(--a)) + var(--clean-y) * var(--a)) * (1 - var(--b)) + var(--end-y) *
         var(--b)
     )
   );
 }
 
-.pipeline-token[data-field='order'] {
-  --col: var(--col-order);
-}
+/* The day ends up under its bar. The figures stand at the foot of it. */
 .pipeline-token[data-field='day'] {
   --col: var(--col-day);
+}
+.pipeline-token[data-field='planned'] {
+  --col: var(--col-planned);
   --fade: calc(1 - 2.5 * var(--b));
 }
-.pipeline-token[data-field='line'] {
-  --col: var(--col-line);
-  --fade: calc(1 - 2.5 * var(--b));
+.pipeline-token[data-field='actual'] {
+  --col: var(--col-actual);
+  --end-y: calc(var(--base) - var(--h) * 1.5);
 }
-.pipeline-token[data-field='quantity'] {
-  --col: var(--col-quantity);
-  --plan-y: calc(var(--bar-y) + var(--h) * 0.78);
+.pipeline-token[data-field='difference'] {
+  --col: var(--col-difference);
+  --raw-x: var(--col-difference);
+  --end-y: calc(var(--base) - var(--h) * 0.9);
 }
 .pipeline-token[data-field='note'] {
   --col: var(--col-note);
@@ -186,10 +230,14 @@
   font-variant-numeric: tabular-nums;
   opacity: calc((2.4 * var(--a) - 1.4) * var(--fade, 1));
 }
-.pipeline-token[data-field='order'] > [data-form='clean'] {
-  transform: scale(calc(1 + 0.4 * var(--b)));
+.pipeline-token[data-field='actual'] > [data-form='clean'] {
+  /* On a phone the figure shrinks a little, to fit its bar. */
+  transform: scale(calc(1 + var(--grow) * var(--b)));
   transform-origin: 0 50%;
   font-weight: 600;
+}
+.pipeline-token[data-field='difference'] > [data-form='clean'] {
+  font-size: 0.875rem;
 }
 .pipeline-token[data-field='note'] > [data-form='clean'] {
   color: var(--fg-soft);
@@ -205,15 +253,29 @@
 /* ---- bars ---- */
 
 .pipeline-bar {
-  height: calc(var(--h) * 2 - 8px);
-  width: calc((var(--length) * var(--day-w) - 3px) * var(--b));
-  transform: translate(var(--bar-x), var(--bar-y));
+  --tall: calc(var(--value) * var(--rise) * var(--b));
+  height: var(--tall);
+  width: calc(var(--day-w) - var(--gap));
+  transform: translate(var(--bar-x), calc(var(--base) - var(--tall)));
   opacity: clamp(0, var(--b) * 10, 1);
   padding: 0;
   border: 0;
-  background: var(--color-signal);
+  background: var(--met);
   cursor: pointer;
   transition: background-color 240ms;
+}
+.pipeline-row[data-state='short'] .pipeline-bar {
+  background: var(--color-signal);
+}
+
+/* Where the plan was. On a short day it floats above the bar. */
+.pipeline-target {
+  width: calc((var(--day-w) - var(--gap)) * var(--b));
+  height: 3px;
+  background: var(--fg);
+  transform: translate(var(--bar-x), calc(var(--base) - var(--planned) * var(--rise) - 1px));
+  opacity: clamp(0, var(--b) * 10, 1);
+  pointer-events: none;
 }
 .pipeline-bar:disabled {
   pointer-events: none;
@@ -222,38 +284,26 @@
   outline-offset: 2px;
 }
 
-/* Tracing one run back to its source quietens the rest. */
+/* Tracing one day back to its source quietens the rest. */
 .pipeline-stage[data-tracing] .pipeline-row:not([data-traced]) .pipeline-bar {
-  background: color-mix(in oklab, var(--bg) 86%, var(--fg));
-}
-.pipeline-stage[data-tracing] .pipeline-row[data-state='held']:not([data-traced]) .pipeline-bar {
-  background: var(--bg);
-}
-.pipeline-row[data-traced] {
-  z-index: 1;
+  background: color-mix(in oklab, var(--bg) 90%, var(--fg));
 }
 
-.pipeline-row[data-state='held'] {
-  --bar-y: calc(7 * var(--h) + 4px);
-}
-.pipeline-row[data-state='held'] .pipeline-bar {
-  height: calc(var(--h) - 8px);
-  width: calc(11.25rem * var(--b));
+/* No figure to draw, so this is only an outline of what was planned. */
+.pipeline-stage .pipeline-row.pipeline-row[data-state='missing'] .pipeline-bar {
   background: var(--bg);
   border: 1.5px dashed currentColor;
 }
-.pipeline-row[data-state='held'] .pipeline-token {
-  --plan-y: calc(7 * var(--h));
-}
-.pipeline-row[data-state='held'] .pipeline-token[data-field='order'] > [data-form='clean'] {
-  transform: none;
-}
-.pipeline-row[data-state='held'] .pipeline-token[data-field='quantity'] {
-  --fade: calc(1 - 2.5 * var(--b));
-}
-.pipeline-row[data-state='held'] .pipeline-token[data-field='note'] {
-  --fade: 1;
-  --plan-x: calc(var(--bar-x) + 3.6rem);
+
+@media (min-width: 40rem) {
+  .pipeline-row {
+    --inset: 0.65rem;
+    --grow: 0.4;
+  }
+  .pipeline-row[data-state='missing'] .pipeline-token[data-field='note'] {
+    --fade: 1;
+    --end-y: calc(var(--base) - var(--h) * 0.9);
+  }
 }
 
 /* ---- the control ---- */
