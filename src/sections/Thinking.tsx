@@ -32,8 +32,8 @@ export function Thinking() {
     <Section id="approach" tone="deep" heading={thinking.heading} intro={thinking.intro}>
       <div className="shell mt-[clamp(3rem,5vw,4rem)] grid gap-x-6 md:grid-cols-12">
         <div className="hidden md:col-span-6 md:block">
-          <div className="sticky top-[calc(50vh-min(18vw,15rem))]">
-            <div className="grid max-w-[40rem]">
+          <div className="sticky top-[calc(50vh-9.5rem)]">
+            <div className="grid max-w-[25rem]">
               {principles.map(({ title, figure }, index) => (
                 <PrincipleDrawing
                   key={title}
@@ -68,7 +68,7 @@ function PrincipleItem({ principle, active }: { principle: Principle; active: bo
       className="principle flex flex-col justify-center py-9 md:min-h-[44vh] md:py-0"
     >
       <Reveal className="mb-6 md:hidden">
-        <PrincipleDrawing figure={figure} className="max-w-[22rem]" />
+        <PrincipleDrawing figure={figure} className="max-w-[15rem]" />
       </Reveal>
       <h3 className="title max-w-[14ch]">{title}</h3>
       <p className="principle-cue mt-3">{cue}</p>

@@ -62,12 +62,12 @@ const drawings: Record<Figure, ReactNode> = {
       </Part>
       <Part step={1}>
         <path d="M88 72H206" className="is-line is-line-signal" />
-        <path d="M202 58L226 72L202 86Z" className="is-signal" />
+        <path d="M206 63L222 72L206 81Z" className="is-signal" />
         <text x={156} y={56}>Try it</text>
       </Part>
       <Part step={2}>
         <path d="M228 118H110" className="is-line" />
-        <path d="M114 104L90 118L114 132Z" className="is-solid" />
+        <path d="M110 109L94 118L110 127Z" className="is-solid" />
         <text x={156} y={142}>Undo it</text>
       </Part>
     </>
@@ -116,7 +116,7 @@ const drawings: Record<Figure, ReactNode> = {
       </Part>
       <Part step={1}>
         <path d="M123 118L142 58H220" className="is-line is-line-signal" />
-        <path d="M216 44L240 58L216 72Z" className="is-signal" />
+        <path d="M220 49L236 58L220 67Z" className="is-signal" />
         <text x={240} y={34} textAnchor="end">Working again</text>
       </Part>
       <Part step={3}>
