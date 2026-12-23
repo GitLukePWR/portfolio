@@ -17,6 +17,9 @@ const requirements = explode(orders)
 const maxLeadTime = longestLeadTime(orders)
 const quantityStep = 5
 
+/** Milliseconds. Matches the fade on .planner-next. */
+const fadeOut = 350
+
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
 
 type Step = 'ordered' | 'parts' | 'planned'
@@ -59,6 +62,7 @@ export function PlannerFigure() {
   const dialog = useRef<HTMLDialogElement>(null)
   const reducedMotion = useReducedMotion()
   const [step, setStep] = useState<Step>('ordered')
+  const [leaving, setLeaving] = useState(false)
   const [narration, setNarration] = useState<string | null>(null)
   const [leadTimes, setLeadTimes] = useState(defaultLeadTimes)
   const [overrides, setOverrides] = useState<Overrides>({})
@@ -96,8 +100,10 @@ export function PlannerFigure() {
       setNarration(narrate(1))
       await animate(t, 2, { duration: 1, ease: 'linear' })
       await animate(t, 3, { duration: 0.5 * parts.length, delay: 0.8, ease: 'linear' })
-      // Let the finished plan settle before the controls appear.
-      await new Promise((resolve) => setTimeout(resolve, 1200))
+      // Fade the button out, so the plan's controls can fade in where it was.
+      setLeaving(true)
+      await new Promise((resolve) => setTimeout(resolve, fadeOut))
+      setLeaving(false)
     }
 
     setNarration(null)
@@ -180,7 +186,9 @@ export function PlannerFigure() {
             </p>
           </>
         ) : (
-          <p className="font-semibold">{narration ?? summaries[step]}</p>
+          <p key={narration ?? step} className="planner-appear font-semibold">
+            {narration ?? summaries[step]}
+          </p>
         )}
       </div>
 
@@ -302,6 +310,7 @@ export function PlannerFigure() {
           <button
             type="button"
             className="planner-next"
+            data-leaving={leaving ? '' : undefined}
             data-needs-script
             aria-disabled={running}
             onClick={runNext}
@@ -330,12 +339,12 @@ export function PlannerFigure() {
             />
           </>
         ) : (
-          <p className="text-(--fg-soft)">Select a part to change it.</p>
+          <p className="planner-appear text-(--fg-soft)">Select a part to change it.</p>
         )}
         {isPlan && (
           <button
             type="button"
-            className="planner-publish"
+            className="planner-publish planner-appear"
             aria-disabled={published}
             onClick={() => {
               if (published) return
@@ -384,7 +393,11 @@ export function PlannerFigure() {
       <figcaption className="mt-4 text-small text-(--fg-soft)">
         The products and numbers are invented. The planning is real, and runs in your browser.{' '}
         {isPlan && (
-          <button type="button" className="link-line cursor-pointer" onClick={startAgain}>
+          <button
+            type="button"
+            className="planner-appear planner-again cursor-pointer"
+            onClick={startAgain}
+          >
             Start again
           </button>
         )}

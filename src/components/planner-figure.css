@@ -330,3 +330,27 @@
 .planner-stage:focus {
   outline: none;
 }
+
+/* ---- changing over ---- */
+
+/* An underline that adds no height, so the page stays still when it appears. */
+.planner-again {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .planner-next {
+    transition: opacity 350ms ease;
+  }
+  .planner-next[data-leaving] {
+    opacity: 0;
+  }
+  .planner-appear {
+    animation: planner-appear 500ms ease both;
+  }
+}
+@keyframes planner-appear {
+  from {
+    opacity: 0;
+  }
+}
