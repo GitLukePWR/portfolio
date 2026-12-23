@@ -1,4 +1,4 @@
-import { PipelineFigure } from '../components/PipelineFigure'
+import { PlannerFigure } from '../components/PlannerFigure'
 import { ProfileLinks } from '../components/ProfileLinks'
 import { profile } from '../content/profile'
 
@@ -35,7 +35,7 @@ export function Hero() {
           </div>
         </div>
 
-        <PipelineFigure />
+        <PlannerFigure />
       </div>
     </section>
   )

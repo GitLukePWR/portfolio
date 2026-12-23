@@ -2,9 +2,9 @@
 
 A personal site about data, automation and engineering in manufacturing.
 
-The idea behind the design is **messy data becoming something useful**. The hero takes eight
-messy rows of planned and actual figures, cleans them and builds a report. The rest
-of the site uses the same visual language.
+The idea behind the design is **a tool you can use**. The hero takes four finished
+orders, breaks them into parts and plans each part back from its order. Visitors
+can change the plan. The rest of the site uses the same visual language.
 
 ## Run it
 
@@ -76,7 +76,7 @@ React, TypeScript, Vite, Tailwind CSS and Motion. There is no backend.
 ```
 src/
   content/     every word on the site, typed
-  pipeline/    the code behind the hero: parse, clean, report (with tests)
+  planner/     the code behind the hero: recipes, lead times, plan (with tests)
   sections/    one file per section of the page
   components/  header, hero graphic, reveal effect, principle drawings
   styles.css   design tokens and base styles
@@ -88,8 +88,8 @@ scripts/       prerendering, and the source of the link preview image
 everywhere: solid is settled, hatched is firming up, outlined is still open.
 Orange marks something resolved.
 
-**The hero** runs `src/pipeline/pipeline.ts` on the invented rows in `rows.ts`.
-One CSS variable, `--t`, moves from 0 to 2, and `pipeline-figure.css` works out
+**The hero** runs `src/planner/planner.ts` on the invented orders in `data.ts`.
+One CSS variable, `--t`, moves from 0 to 2, and `planner-figure.css` works out
 every position from it.
 
 **The build** writes the finished page into `dist/index.html`, so it can be read
