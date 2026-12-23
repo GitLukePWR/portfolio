@@ -29,7 +29,7 @@ All the words live in `src/content`. You should not need to open a component.
 | Apprenticeships and what comes next          | `direction.ts`  |
 | Public projects                              | `projects.ts`   |
 
-**Before you publish**, fill in `name`, `siteUrl` and the three `links` in
+**Before you share it**, fill in `name` and the three `links` in
 `profile.ts`. The build lists anything still empty. Until then:
 
 - The page shows "Your Name". The placeholder never reaches the page title or metadata.
@@ -97,9 +97,16 @@ before any script runs, or with none at all.
 
 ## Deploy
 
-Run `npm run build` and upload `dist` to any static host. On Netlify, Vercel or
-Cloudflare Pages, use the build command `npm run build` and the output folder
-`dist`. Paths are relative, so a subfolder such as GitHub Pages works too.
+The site is set up for GitHub Pages. Every push to the default branch runs
+`.github/workflows/deploy.yml`, which lints, tests, builds and publishes. A
+failed check stops the release, so the live site stays as it was.
+
+This needs one setting, once: **Settings > Pages > Source > GitHub Actions**.
+
+The live address is <https://gitlukepwr.github.io/portfolio/>. If it changes,
+update `siteUrl` in `profile.ts`.
+
+Any other static host works too. Run `npm run build` and upload `dist`.
 
 ## Fonts
 

@@ -7,7 +7,7 @@ import type { Profile, Story } from './types'
 export const profile: Profile = {
   name: '',
   namePlaceholder: 'Your Name',
-  siteUrl: '',
+  siteUrl: 'https://gitlukepwr.github.io/portfolio',
 
   meta: {
     title: 'Data, automation and engineering in manufacturing',
