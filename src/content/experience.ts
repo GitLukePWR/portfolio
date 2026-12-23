@@ -36,39 +36,45 @@ export const problems: Problem[] = [
 ]
 
 export const thinking = {
-  heading: 'How I think about a problem.',
-  intro: 'Working habits, not a formal method. I expect them to change as I do.',
+  heading: 'How I work.',
+  intro: 'One question decides what’s worth doing. Five rules shape how I do it.',
 }
 
 export const principles: Principle[] = [
   {
-    title: 'Find the problem under the request.',
-    note: 'The first ask is often a symptom. I’d rather spend longer on why than build the wrong thing quickly.',
-    figure: 'beneath',
+    title: 'Business value first.',
+    cue: 'What’s the return?',
+    note: 'I want a clear return on everything I work on, whether that’s time saved, fewer mistakes or a better decision. If I can’t say what it is, I’m not ready to build.',
+    figure: 'return',
   },
   {
-    title: 'Build it for whoever runs it next.',
-    note: 'Clear names, plain structure, nothing only I understand. If nobody can maintain a quick fix, someone else ends up paying for it.',
-    figure: 'orderly',
+    title: 'First principles.',
+    cue: 'What is actually true here?',
+    note: 'Break the problem down to what’s known. Question the rest, including “we’ve always done it this way”. Then build the simplest thing that solves it.',
+    figure: 'base',
   },
   {
-    title: 'Automate what earns it.',
-    note: 'If a task repeats, stays stable and takes real time, automate it. If it’s about to change, leave it alone for now.',
-    figure: 'repeat',
+    title: 'Bias for action.',
+    cue: 'Is this a two-way door?',
+    note: 'If a decision is easy to undo, make it now and learn from what happens. Save the long discussions for the ones you can’t take back.',
+    figure: 'door',
   },
   {
-    title: 'Hold bad data. Don’t hide it.',
-    note: 'A gap should be visible, with a reason attached. Quiet guesses are how a report loses people’s trust.',
-    figure: 'held',
+    title: 'Strong opinions, loosely held.',
+    cue: 'What would change my mind?',
+    note: 'Take a clear view and say what it’s based on. Then go looking for what would prove it wrong, starting with the people who do the job.',
+    figure: 'opening',
   },
   {
-    title: 'Treat version one as a draft.',
-    note: 'Put it in front of the people who’ll use it, see where it breaks, and fix that. Then go round again.',
+    title: 'Kaizen.',
+    cue: '1% better today.',
+    note: 'Continuous improvement, in small steps. Before rebuilding a whole process, find the one change that gets most of the gain.',
     figure: 'closer',
   },
   {
-    title: 'Look at the whole line.',
-    note: 'Speeding up one step only helps if that step was holding the others back.',
-    figure: 'constraint',
+    title: 'Stoicism.',
+    cue: 'Is this in my control?',
+    note: 'Plans change and systems break. Put the effort into the part I can affect, and let go of the rest.',
+    figure: 'steady',
   },
 ]
