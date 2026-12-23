@@ -29,7 +29,7 @@ const stages = [
   },
   {
     name: 'Planned',
-    summary: 'Every part is planned back from its order by its lead time. Select one to change it.',
+    summary: 'Every part is planned back from its order by its lead time.',
   },
 ]
 
@@ -48,7 +48,7 @@ export function PlannerFigure() {
   const [leadTimes, setLeadTimes] = useState(defaultLeadTimes)
   const [overrides, setOverrides] = useState<Overrides>({})
   const [selected, setSelected] = useState<string | null>(null)
-  const [published, setPublished] = useState<'never' | 'changed' | 'current'>('never')
+  const [published, setPublished] = useState(false)
   const t = useMotionValue(0)
 
   const cells = schedule(requirements, leadTimes, overrides)
@@ -92,7 +92,7 @@ export function PlannerFigure() {
     return () => timers.forEach(clearTimeout)
   }, [goTo, reducedMotion, t])
 
-  const markChanged = () => setPublished((state) => (state === 'never' ? state : 'changed'))
+  const markChanged = () => setPublished(false)
 
   const changeQuantity = (by: number) => {
     if (!current || !selected) return
@@ -316,25 +316,18 @@ export function PlannerFigure() {
             />
           </>
         ) : (
-          <p className="text-(--fg-soft)">Select a part to change its quantity or lead time.</p>
+          <p className="text-(--fg-soft)">Select a part to change it.</p>
         )}
         <button
           type="button"
           className="planner-publish"
-          disabled={published === 'current'}
-          onClick={() => setPublished('current')}
+          disabled={published}
+          onClick={() => setPublished(true)}
         >
-          {
-            {
-              never: 'Publish plan',
-              changed: 'Publish changes',
-              current: 'Published',
-            }[published]
-          }
+          {published ? 'Published' : 'Publish'}
         </button>
         <span role="status" className="sr-only">
-          {published === 'current' &&
-            `Plan published${changedCells ? ` with ${changedCells} changed` : ''}.`}
+          {published && `Plan published${changedCells ? ` with ${changedCells} changed` : ''}.`}
         </span>
       </div>
 

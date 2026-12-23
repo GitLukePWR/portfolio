@@ -20,7 +20,7 @@ export function Hero() {
           ))}
         </h1>
 
-        <div className="mt-[clamp(1.5rem,2.2vw,2.25rem)] mb-[clamp(2rem,2.4vw,2.5rem)] grid gap-x-6 gap-y-5 md:grid-cols-12">
+        <div className="mt-[clamp(1.5rem,2.2vw,2.25rem)] mb-[clamp(3.75rem,5vw,4.5rem)] grid gap-x-6 gap-y-5 md:grid-cols-12">
           <p className="max-w-[52rem] text-[clamp(1.25rem,1.1rem+0.5vw,1.5rem)] leading-[1.4] md:col-span-8">
             {intro.replace('{name}', profile.name || profile.namePlaceholder)}
           </p>
