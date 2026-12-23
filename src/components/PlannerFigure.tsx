@@ -25,15 +25,13 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 type Step = 'ordered' | 'parts' | 'planned'
 
 /** Each step has one button, which runs the next piece of the working. */
-const actions = {
-  ordered: { label: 'Work out the parts', running: 'Working out the parts…' },
-  parts: { label: 'Add the lead times', running: 'Adding the lead times…' },
-}
+const actions = { ordered: 'Work out the parts', parts: 'Add the lead times' }
 
+/** One line per step. It changes when the button is pressed, then stays put. */
 const summaries: Record<Step, string> = {
   ordered: `${sentenceCase(countWord(orders.length))} finished orders, due on Thursday and Friday.`,
-  parts: 'That’s every part the orders need. Next, when to make them.',
-  planned: 'Every part now starts early enough to be ready on time.',
+  parts: 'Every part those orders need.',
+  planned: 'Each part starts early enough to be ready on time.',
 }
 
 const plurals = { Desk: 'desks', Bench: 'benches' }
@@ -41,13 +39,6 @@ const plurals = { Desk: 'desks', Bench: 'benches' }
 /** For example, "Fri’s desks". */
 const orderName = (index: number) =>
   `${days[orders[index]!.day]}’s ${plurals[orders[index]!.product]}`
-
-/** What to say while the working runs. Time goes from 0 to 3, see the CSS. */
-const narrate = (time: number) => {
-  if (time < 1) return 'Each order breaks down into its parts.'
-  if (time <= 2) return 'Each part is needed by the day its order is due.'
-  return 'So each one moves earlier by its lead time.'
-}
 
 /** Where a box sits in the plan. Products come first, then parts. */
 const place = (row: number, due: number, lead = 0) => ({
@@ -63,7 +54,7 @@ export function PlannerFigure() {
   const reducedMotion = useReducedMotion()
   const [step, setStep] = useState<Step>('ordered')
   const [leaving, setLeaving] = useState(false)
-  const [narration, setNarration] = useState<string | null>(null)
+  const [running, setRunning] = useState(false)
   const [leadTimes, setLeadTimes] = useState(defaultLeadTimes)
   const [overrides, setOverrides] = useState<Overrides>({})
   const [selected, setSelected] = useState<string | null>(null)
@@ -78,11 +69,8 @@ export function PlannerFigure() {
   const tabStop = current ? selected : cellKey(cells[0]!.part, cells[0]!.day)
   const mismatched = cells.filter((cell) => cell.quantity !== cell.required)
 
-  const running = narration !== null
-
   useMotionValueEvent(t, 'change', (value) => {
     figure.current?.style.setProperty('--t', value.toFixed(4))
-    if (t.isAnimating()) setNarration(narrate(value))
   })
 
   useEffect(() => () => t.stop(), [t])
@@ -90,14 +78,13 @@ export function PlannerFigure() {
   const runNext = async () => {
     if (running || step === 'planned') return
     const next = step === 'ordered' ? 'parts' : 'planned'
+    setRunning(true)
 
     if (reducedMotion) {
       t.set(next === 'parts' ? 1 : 3)
     } else if (next === 'parts') {
-      setNarration(narrate(0))
       await animate(t, 1, { duration: 0.65 * orders.length, ease: 'linear' })
     } else {
-      setNarration(narrate(1))
       await animate(t, 2, { duration: 1, ease: 'linear' })
       await animate(t, 3, { duration: 0.5 * parts.length, delay: 0.8, ease: 'linear' })
       // Fade the button out, so the plan's controls can fade in where it was.
@@ -106,7 +93,7 @@ export function PlannerFigure() {
       setLeaving(false)
     }
 
-    setNarration(null)
+    setRunning(false)
     setStep(next)
     // The button goes once the plan is ready, so hand its focus on.
     if (next === 'planned') stageRef.current?.focus({ preventScroll: true })
@@ -158,6 +145,7 @@ export function PlannerFigure() {
     setPublished(true)
   }
 
+  const summary = summaries[!running ? step : step === 'ordered' ? 'parts' : 'planned']
   const difference = current ? current.quantity - current.required : 0
 
   return (
@@ -186,8 +174,8 @@ export function PlannerFigure() {
             </p>
           </>
         ) : (
-          <p key={narration ?? step} className="planner-appear font-semibold">
-            {narration ?? summaries[step]}
+          <p key={summary} className="planner-appear font-semibold">
+            {summary}
           </p>
         )}
       </div>
@@ -315,7 +303,7 @@ export function PlannerFigure() {
             aria-disabled={running}
             onClick={runNext}
           >
-            {running ? actions[step].running : actions[step].label}
+            {actions[step]}
           </button>
         ) : current ? (
           <>
