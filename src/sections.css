@@ -267,29 +267,15 @@ html:has(.site-menu[open]) {
 }
 
 .drawing {
+  --quiet: color-mix(in oklab, var(--color-ground) 34%, var(--color-deep));
   display: block;
   width: 100%;
-  --quiet: color-mix(in oklab, var(--color-ground) 26%, var(--color-deep));
-  font-size: 13.5px;
-  font-weight: 500;
-  fill: var(--color-ground);
-}
-@media (min-width: 56rem) {
-  .drawing {
-    font-size: 10px;
-  }
 }
 .drawing .is-solid {
   fill: var(--quiet);
 }
 .drawing .is-signal {
   fill: var(--color-signal);
-}
-.drawing .is-dashed {
-  fill: none;
-  stroke: color-mix(in oklab, var(--color-ground) 55%, var(--color-deep));
-  stroke-width: 1.2;
-  stroke-dasharray: 4 3;
 }
 .drawing .is-line {
   fill: none;
@@ -299,11 +285,14 @@ html:has(.site-menu[open]) {
 .drawing .is-line-signal {
   stroke: var(--color-signal);
 }
-.drawing .is-inside {
-  text-anchor: middle;
+.drawing .is-line-light {
+  stroke: var(--color-ground);
 }
-.drawing .is-signal + .is-inside {
-  fill: var(--color-ink);
+.drawing .is-line-heavy {
+  stroke-width: 7;
+}
+.drawing .is-line-handle {
+  stroke-width: 12;
 }
 
 /* Parts leave together and arrive one after another, left to right. */

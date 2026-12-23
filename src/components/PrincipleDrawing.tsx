@@ -12,116 +12,109 @@ function Part({ step, children }: { step: number; children: ReactNode }) {
   )
 }
 
-/** The same thing with a little added each time, drawn from the outside in. */
-const layers = [5, 4, 3, 2, 1, 0]
+const coins = [0, 1, 2, 3, 4, 5]
+const steps = [0, 1, 2, 3, 4, 5]
 
-/** Drawn in a 240 by 180 field. Orange marks the point of each one. */
+/**
+ * Drawn in a 240 by 180 field, with no words: each one has to make sense on
+ * its own. Orange marks the point of it.
+ */
 const drawings: Record<Figure, ReactNode> = {
-  'before-after': (
+  // One coin in, a stack of them back.
+  coins: (
     <>
       <Part step={0}>
-        <text x={0} y={30}>Before</text>
-        <rect y={38} width={240} height={36} className="is-solid" />
+        <rect x={8} y={132} width={66} height={14} rx={7} className="is-solid" />
       </Part>
       <Part step={1}>
-        <text x={0} y={106}>After</text>
-        <rect y={114} width={84} height={36} className="is-solid" />
+        <path d="M92 139H124" className="is-line" />
+        <path d="M122 130L138 139L122 148Z" className="is-solid" />
       </Part>
-      <Part step={2}>
-        <rect x={90} y={114} width={150} height={36} className="is-signal" />
-        <text x={165} y={136} className="is-inside">Time saved</text>
-      </Part>
+      {coins.map((coin) => (
+        <Part key={coin} step={2 + coin}>
+          <rect x={160} y={132 - coin * 19} width={66} height={14} rx={7} className="is-signal" />
+        </Part>
+      ))}
     </>
   ),
-  'strip-back': (
+  // A tangle becomes one straight line.
+  untangle: (
     <>
+      <Part step={0}>
+        <path
+          d="M6 92C40 20 96 40 70 96S8 150 34 74 112 60 92 118 26 128 58 62 110 84 120 92"
+          className="is-line"
+        />
+      </Part>
       <Part step={3}>
-        <rect y={130} width={240} height={46} className="is-signal" />
-        <text x={120} y={157} className="is-inside">What’s true</text>
-      </Part>
-      <Part step={2}>
-        <rect x={44} y={88} width={188} height={32} className="is-dashed" />
-        <text x={138} y={108} textAnchor="middle">Assumption</text>
-      </Part>
-      <Part step={1}>
-        <rect x={8} y={46} width={190} height={32} className="is-dashed" />
-        <text x={103} y={66} textAnchor="middle">Habit</text>
-      </Part>
-      <Part step={0}>
-        <rect x={34} y={4} width={170} height={32} className="is-dashed" />
-        <text x={119} y={24} textAnchor="middle">Guess</text>
+        <path d="M119 92H218" className="is-line is-line-signal" />
+        <path d="M216 81L236 92L216 103Z" className="is-signal" />
       </Part>
     </>
   ),
+  // A way through, and a way back.
   door: (
     <>
       <Part step={0}>
         <path d="M66 154V20H138V154" className="is-line" />
         <path d="M66 20L22 36V174L66 154Z" className="is-solid" />
-        <rect x={29} y={100} width={6} height={12} fill="var(--color-ink)" />
+        <rect x={29} y={100} width={6} height={12} fill="var(--color-deep)" />
       </Part>
       <Part step={1}>
-        <path d="M88 72H206" className="is-line is-line-signal" />
-        <path d="M206 63L222 72L206 81Z" className="is-signal" />
-        <text x={156} y={56}>Try it</text>
+        <path d="M88 72H202" className="is-line is-line-signal" />
+        <path d="M200 61L220 72L200 83Z" className="is-signal" />
       </Part>
-      <Part step={2}>
-        <path d="M228 118H110" className="is-line" />
-        <path d="M110 109L94 118L110 127Z" className="is-solid" />
-        <text x={156} y={142}>Undo it</text>
+      <Part step={3}>
+        <path d="M220 112H106" className="is-line is-line-signal" />
+        <path d="M108 101L88 112L108 123Z" className="is-signal" />
       </Part>
     </>
   ),
+  // I say something. Someone answers with a better idea.
   conversation: (
     <>
       <Part step={0}>
-        <path d="M0 10H156V66H44L20 90V66H0Z" className="is-solid" />
-        <text x={78} y={42} className="is-inside">Here’s what I think.</text>
+        <path d="M8 10H142V82H58L34 106V82H8Z" className="is-solid" />
+        <path d="M28 36H112M28 54H84" className="is-line is-line-light" />
       </Part>
-      <Part step={2}>
-        <path d="M76 96H240V150H218V174L192 150H76Z" className="is-signal" />
-        <text x={158} y={127} className="is-inside">Have you seen this?</text>
+      <Part step={3}>
+        <path
+          d="M112 66H232V150H210V174L186 150H112Z"
+          className="is-signal"
+          stroke="var(--color-deep)"
+          strokeWidth={5}
+        />
+        <circle cx={172} cy={100} r={18} fill="var(--color-ink)" />
+        <path d="M164 112H180V124H164ZM166 128H178V133H166Z" fill="var(--color-ink)" />
       </Part>
     </>
   ),
-  layers: (
+  // Small, even steps up.
+  steps: (
     <>
-      {layers.map((layer) => (
-        <Part key={layer} step={layer}>
+      {steps.map((step) => (
+        <Part key={step} step={step}>
           <rect
-            x={1.5}
-            y={88 - layer * 13}
-            width={104 + layer * 17}
-            height={76 + layer * 13}
-            className={layer === 5 ? 'is-signal' : 'is-solid'}
-            stroke="var(--color-deep)"
-            strokeWidth={3}
+            x={3 + step * 40}
+            y={106 - step * 16}
+            width={34}
+            height={52 + step * 16}
+            className={step === 5 ? 'is-signal' : 'is-solid'}
           />
         </Part>
       ))}
-      <Part step={0}>
-        <text x={52} y={130} className="is-inside">It works</text>
-      </Part>
-      <Part step={5}>
-        <text x={198} y={40}>Today</text>
-      </Part>
     </>
   ),
-  recovery: (
+  // Look closely at the break before mending it.
+  cause: (
     <>
       <Part step={0}>
-        <path d="M0 58H66L82 118H124" className="is-line" />
-        <text x={0} y={42}>Running</text>
-        <text x={102} y={144} textAnchor="middle">It breaks</text>
-      </Part>
-      <Part step={1}>
-        <path d="M123 118L142 58H220" className="is-line is-line-signal" />
-        <path d="M220 49L236 58L220 67Z" className="is-signal" />
-        <text x={240} y={34} textAnchor="end">Working again</text>
+        <path d="M4 58H104L92 72L110 84L98 98H4Z" className="is-solid" />
+        <path d="M118 58H236V98H112L124 84L106 72Z" className="is-solid" />
       </Part>
       <Part step={3}>
-        <path d="M190 72V126" className="is-dashed" />
-        <text x={240} y={144} textAnchor="end">Find out why</text>
+        <circle cx={108} cy={78} r={48} className="is-line is-line-signal is-line-heavy" />
+        <path d="M143 113L190 160" className="is-line is-line-signal is-line-handle" />
       </Part>
     </>
   ),
