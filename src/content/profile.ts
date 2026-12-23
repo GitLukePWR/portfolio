@@ -5,7 +5,7 @@ import type { Profile, Story } from './types'
  * The build prints a list of anything still empty.
  */
 export const profile: Profile = {
-  name: '',
+  name: 'Luke Power',
   namePlaceholder: 'Your Name',
   siteUrl: 'https://gitlukepwr.github.io/portfolio',
 

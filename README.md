@@ -32,7 +32,7 @@ All the words live in `src/content`. You should not need to open a component.
 **Before you share it**, fill in `name` and the three `links` in
 `profile.ts`. The build lists anything still empty. Until then:
 
-- The page shows "Your Name". The placeholder never reaches the page title or metadata.
+- Clear `name` and the page shows "Your Name". The placeholder never reaches the page title or metadata.
 - An empty link shows as plain text, "Link to be added". It is never clickable.
 - `siteUrl` is needed for link previews on LinkedIn and similar sites.
 
