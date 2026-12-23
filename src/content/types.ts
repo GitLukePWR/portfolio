@@ -52,7 +52,7 @@ export interface Principle {
   cue: string
   note: string
   /** Which drawing goes with it. See components/PrincipleDrawing.tsx. */
-  figure: 'coins' | 'untangle' | 'door' | 'conversation' | 'steps' | 'cause'
+  figure: 'scales' | 'checklist' | 'door' | 'conversation' | 'steps' | 'cause'
 }
 
 export interface DirectionStage {

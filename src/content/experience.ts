@@ -45,13 +45,13 @@ export const principles: Principle[] = [
     title: 'Business value first.',
     cue: 'What’s the return?',
     note: 'Pipelines, dashboards and automation are just tools. I build them to save time, cut mistakes and help people make better decisions. If the ROI isn’t clear, I look for where my time would add more.',
-    figure: 'coins',
+    figure: 'scales',
   },
   {
     title: 'First principles.',
     cue: 'What is actually true here?',
     note: 'Before I change anything, I break the problem down to what’s true and drop the assumptions. Then I keep the solution as simple as I can.',
-    figure: 'untangle',
+    figure: 'checklist',
   },
   {
     title: 'Bias for action.',

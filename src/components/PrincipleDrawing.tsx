@@ -12,7 +12,7 @@ function Part({ step, children }: { step: number; children: ReactNode }) {
   )
 }
 
-const coins = [0, 1, 2, 3, 4, 5]
+const crossedOff = [150, 112, 136]
 const steps = [0, 1, 2, 3, 4, 5]
 
 /**
@@ -20,35 +20,35 @@ const steps = [0, 1, 2, 3, 4, 5]
  * its own. Orange marks the point of it.
  */
 const drawings: Record<Figure, ReactNode> = {
-  // One coin in, a stack of them back.
-  coins: (
+  // A small effort, outweighed by what comes back.
+  scales: (
     <>
       <Part step={0}>
-        <rect x={8} y={132} width={66} height={14} rx={7} className="is-solid" />
+        <path d="M120 108L142 162H98Z" className="is-solid" />
+        <rect x={12} y={101} width={216} height={7} transform="rotate(9 120 106)" className="is-solid" />
       </Part>
       <Part step={1}>
-        <path d="M92 139H124" className="is-line" />
-        <path d="M122 130L138 139L122 148Z" className="is-solid" />
-      </Part>
-      {coins.map((coin) => (
-        <Part key={coin} step={2 + coin}>
-          <rect x={160} y={132 - coin * 19} width={66} height={14} rx={7} className="is-signal" />
-        </Part>
-      ))}
-    </>
-  ),
-  // A tangle becomes one straight line.
-  untangle: (
-    <>
-      <Part step={0}>
-        <path
-          d="M6 92C40 20 96 40 70 96S8 150 34 74 112 60 92 118 26 128 58 62 110 84 120 92"
-          className="is-line"
-        />
+        <rect x={22} y={73} width={28} height={28} transform="rotate(9 120 106)" className="is-solid" />
       </Part>
       <Part step={3}>
-        <path d="M119 92H218" className="is-line is-line-signal" />
-        <path d="M216 81L236 92L216 103Z" className="is-signal" />
+        <rect x={146} y={29} width={72} height={72} transform="rotate(9 120 106)" className="is-signal" />
+      </Part>
+    </>
+  ),
+  // Cross off what isn't true and keep what is.
+  checklist: (
+    <>
+      {crossedOff.map((width, row) => (
+        <Part key={row} step={row}>
+          <g transform={`translate(0 ${row * 44})`}>
+            <path d="M22 18L42 38M42 18L22 38" className="is-line is-line-heavy" />
+            <rect x={66} y={23} width={width} height={10} className="is-solid" />
+          </g>
+        </Part>
+      ))}
+      <Part step={4}>
+        <path d="M18 158L30 170L50 146" className="is-line is-line-signal is-line-heavy" />
+        <rect x={66} y={152} width={160} height={12} className="is-signal" />
       </Part>
     </>
   ),
