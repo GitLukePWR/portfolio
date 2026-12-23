@@ -48,9 +48,11 @@ export interface SkillGroup {
 
 export interface Principle {
   title: string
+  /** The short question or prompt that goes with it. */
+  cue: string
   note: string
   /** Which arrangement of bars illustrates it. See components/PrincipleBars.tsx. */
-  figure: 'return' | 'base' | 'opening' | 'closer' | 'repair'
+  figure: 'return' | 'base' | 'door' | 'opening' | 'closer' | 'steady'
 }
 
 export interface DirectionStage {

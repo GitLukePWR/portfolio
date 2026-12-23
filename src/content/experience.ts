@@ -36,34 +36,45 @@ export const problems: Problem[] = [
 ]
 
 export const thinking = {
-  heading: 'What I’m like to work with.',
-  intro: 'I take the whole problem apart to understand it, then fix it a piece at a time.',
+  heading: 'My approach.',
+  intro: 'One question decides what’s worth doing. Five rules shape how I do it.',
 }
 
 export const principles: Principle[] = [
   {
-    title: 'What’s it worth?',
-    note: 'Everything I build should pay its way. If I can’t say what it would save, or what it would stop going wrong, I’m not ready to start. If I can, I know what to check once it’s in use.',
+    title: 'Business value first.',
+    cue: 'What’s the return?',
+    note: 'Everything I do should have a clear ROI, whether that’s time saved, fewer mistakes or a better decision. If I can’t see one, I question whether it’s worth doing.',
     figure: 'return',
   },
   {
-    title: '“Can we have another report?”',
-    note: 'Maybe. First I want to know what decision it’s for, and which parts of the problem are fact and which are habit. If one number would settle it, that’s what I’ll build.',
+    title: 'First principles.',
+    cue: 'What is actually true here?',
+    note: 'Before I change anything, I break the problem down to what’s true and drop the assumptions. Then I keep the solution as simple as I can.',
     figure: 'base',
   },
   {
-    title: 'Tell me where I’m wrong.',
-    note: 'I’ll have a view, and I’ll say what it’s based on. But the people doing the job know things the data doesn’t show, and I want to hear them while it’s still cheap to change course.',
+    title: 'Bias for action.',
+    cue: 'Is this a two-way door?',
+    note: 'If I can undo it, I’ll try it and learn from what happens. If I can’t, I take more time over it.',
+    figure: 'door',
+  },
+  {
+    title: 'Strong opinions, loosely held.',
+    cue: 'What would change my mind?',
+    note: 'I’ll say what I think and why. If someone shows me I’m wrong, I’ll change my mind. The people doing the job know things I don’t.',
     figure: 'opening',
   },
   {
-    title: 'The first version is small.',
-    note: 'The people using it will show me what to improve next, and it gets better a bit at a time from there. If a change is easy to undo, I’d sooner try it than book a meeting about it. If it isn’t, I slow down.',
+    title: 'Kaizen.',
+    cue: '1% better today.',
+    note: 'First principles gets me to the right fix. Kaizen is what happens next. Once it works, I keep improving it in small steps.',
     figure: 'closer',
   },
   {
-    title: 'Broken things bother me.',
-    note: 'If something I look after stops working, getting people moving again comes first. Then I find the cause and fix what’s in my control, so it’s less likely to happen again.',
-    figure: 'repair',
+    title: 'Stoicism.',
+    cue: 'Is this in my control?',
+    note: 'When something breaks, I own the part I can control. I get it working, then find out why it broke. I don’t waste time on blame.',
+    figure: 'steady',
   },
 ]

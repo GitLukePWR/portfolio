@@ -54,7 +54,7 @@ export function Thinking() {
 }
 
 function PrincipleItem({ principle, active }: { principle: Principle; active: boolean }) {
-  const { title, note, figure } = principle
+  const { title, cue, note, figure } = principle
   const small = useRef<HTMLDivElement>(null)
   const smallSeen = useInView(small, { once: true, margin: '0px 0px -25% 0px' })
 
@@ -66,8 +66,9 @@ function PrincipleItem({ principle, active }: { principle: Principle; active: bo
       <div ref={small} className="mb-6 md:hidden">
         <PrincipleBars figure={smallSeen ? figure : 'rest'} className="w-[min(100%,20rem)]" />
       </div>
-      <h3 className="title max-w-[15ch]">{title}</h3>
-      <p className="mt-4 max-w-[29rem] text-(--fg-soft)">{note}</p>
+      <h3 className="title max-w-[14ch]">{title}</h3>
+      <p className="principle-cue mt-3">{cue}</p>
+      <p className="mt-4 max-w-[29rem] text-pretty text-(--fg-soft)">{note}</p>
     </li>
   )
 }
