@@ -21,11 +21,9 @@ type Tone = keyof typeof barColours
  * Colours everything outside the page: the browser's bars, and the canvas
  * that shows when you pull past either end.
  */
-function paintSurroundings(top: Tone, bottom: Tone) {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', barColours[top])
-  // There is one canvas for both ends, so it follows the nearer one.
-  const canvas = window.scrollY < window.innerHeight / 2 ? top : bottom
-  document.documentElement.style.backgroundColor = `var(--color-${canvas})`
+function paintSurroundings(tone: Tone) {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', barColours[tone])
+  document.documentElement.style.backgroundColor = `var(--color-${tone})`
 }
 
 /** Pixels of scrolling, and pixels per millisecond. */
@@ -95,11 +93,7 @@ function useHiddenHeader(header: RefObject<HTMLElement | null>) {
  * scrolls, so the first section starts at zero and the last one can finish.
  * Progress goes straight to CSS. React only re-renders when a section changes.
  */
-function useReadingPosition(
-  items: NavItem[],
-  header: RefObject<HTMLElement | null>,
-  hidden: boolean,
-) {
+function useReadingPosition(items: NavItem[], header: RefObject<HTMLElement | null>) {
   const [active, setActive] = useState<string | null>(null)
   const [tone, setTone] = useState('ground')
 
@@ -111,7 +105,7 @@ function useReadingPosition(
       const bar = header.current
       if (!bar) return
 
-      const top = hidden ? 0 : bar.offsetHeight
+      const top = bar.offsetHeight
       const range = document.documentElement.scrollHeight - window.innerHeight
       const page = range > 0 ? Math.min(1, Math.max(0, window.scrollY / range)) : 0
       const line = top + page * (window.innerHeight - top)
@@ -127,17 +121,14 @@ function useReadingPosition(
       }
       setActive(current)
 
-      // The header takes the tone of whatever is directly beneath it.
-      let above: Tone = 'ground'
-      let below: Tone = 'ground'
+      // The header and the browser's bars change together, when a section
+      // reaches the very top of the window.
+      let atTop: Tone = 'ground'
       for (const section of document.querySelectorAll<HTMLElement>('main > [data-tone]')) {
-        const start = section.getBoundingClientRect().top
-        const tone = section.dataset.tone as Tone
-        if (start <= top + 1) above = tone
-        if (start < window.innerHeight - 1) below = tone
+        if (section.getBoundingClientRect().top <= 1) atTop = section.dataset.tone as Tone
       }
-      setTone(above)
-      paintSurroundings(above, below)
+      setTone(atTop)
+      paintSurroundings(atTop)
     }
 
     const schedule = () => {
@@ -152,7 +143,7 @@ function useReadingPosition(
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
     }
-  }, [items, header, hidden])
+  }, [items, header])
 
   return { active, tone }
 }
@@ -160,7 +151,7 @@ function useReadingPosition(
 export function SiteHeader({ items }: { items: NavItem[] }) {
   const header = useRef<HTMLElement>(null)
   const hidden = useHiddenHeader(header)
-  const { active, tone } = useReadingPosition(items, header, hidden)
+  const { active, tone } = useReadingPosition(items, header)
   const menu = useRef<HTMLDialogElement>(null)
   const name = profile.name || profile.namePlaceholder
 
