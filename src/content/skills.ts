@@ -3,12 +3,12 @@ import type { SkillGroup, Zone } from './types'
 export const skills = {
   heading: 'What I use, and what comes next.',
   intro:
-    'Production planners split a schedule into zones: what’s fixed, what’s firming up and what’s still open. My skills divide the same way.',
+    'Planners split a schedule into what’s fixed, what’s firming up and what’s still open. I’ve split my skills the same way.',
 }
 
 export const zones: Record<Zone, { name: string; meaning: string }> = {
   practice: { name: 'In practice', meaning: 'I use it in real work.' },
-  developing: { name: 'Developing', meaning: 'I’m building depth in it.' },
+  developing: { name: 'Developing', meaning: 'I’m learning it as I go.' },
   horizon: { name: 'On the horizon', meaning: 'Where I’m heading.' },
 }
 
@@ -18,32 +18,20 @@ export const zones: Record<Zone, { name: string; meaning: string }> = {
  */
 export const skillGroups: SkillGroup[] = [
   {
-    name: 'Business systems',
-    practice: ['SAP', 'Manufacturing planning', 'Operational data'],
+    name: 'Building with AI',
+    practice: ['Data pipelines', 'Internal tools', 'Workflow automation'],
   },
   {
-    name: 'Analytics and visualisation',
-    practice: ['Reporting', 'Dashboards', 'Business insights'],
+    name: 'Reporting',
+    practice: ['Dashboards', 'Reports', 'Excel and macros'],
   },
   {
-    name: 'Data and querying',
-    practice: ['SQL', 'Data analysis', 'Working with structured data'],
-    developing: ['Relational modelling', 'Advanced SQL'],
+    name: 'Planning and systems',
+    practice: ['Production planning', 'SAP', 'Azure DevOps'],
   },
   {
-    name: 'Programming and automation',
-    practice: ['Python', 'Workflow automation', 'Excel and macro workbooks'],
-    developing: ['Scripting and integration'],
-  },
-  {
-    name: 'Application development',
-    practice: ['Internal tools', 'Azure DevOps', 'AI-assisted development'],
-    developing: ['React', 'Software engineering practice'],
-  },
-  {
-    name: 'Data engineering',
-    practice: ['Internal data pipelines'],
-    developing: ['Data modelling', 'Data quality'],
-    horizon: ['Modern data platforms', 'Analytics engineering'],
+    name: 'Code and data',
+    developing: ['SQL', 'Python'],
+    horizon: ['Data modelling', 'Modern data platforms'],
   },
 ]
