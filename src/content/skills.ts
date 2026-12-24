@@ -31,7 +31,7 @@ export const skillGroups: SkillGroup[] = [
   },
   {
     name: 'Code and data',
-    developing: ['SQL', 'Python'],
+    developing: ['SQL', 'Python', 'React'],
     horizon: ['Data modelling', 'Modern data platforms'],
   },
 ]
