@@ -95,8 +95,11 @@ function useHiddenHeader(header: RefObject<HTMLElement | null>) {
  * scrolls, so the first section starts at zero and the last one can finish.
  * Progress goes straight to CSS. React only re-renders when a section changes.
  */
-function useReadingPosition(items: NavItem[]) {
-  const header = useRef<HTMLElement>(null)
+function useReadingPosition(
+  items: NavItem[],
+  header: RefObject<HTMLElement | null>,
+  hidden: boolean,
+) {
   const [active, setActive] = useState<string | null>(null)
   const [tone, setTone] = useState('ground')
 
@@ -108,7 +111,7 @@ function useReadingPosition(items: NavItem[]) {
       const bar = header.current
       if (!bar) return
 
-      const top = bar.offsetHeight
+      const top = hidden ? 0 : bar.offsetHeight
       const range = document.documentElement.scrollHeight - window.innerHeight
       const page = range > 0 ? Math.min(1, Math.max(0, window.scrollY / range)) : 0
       const line = top + page * (window.innerHeight - top)
@@ -149,14 +152,15 @@ function useReadingPosition(items: NavItem[]) {
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
     }
-  }, [items])
+  }, [items, header, hidden])
 
-  return { header, active, tone }
+  return { active, tone }
 }
 
 export function SiteHeader({ items }: { items: NavItem[] }) {
-  const { header, active, tone } = useReadingPosition(items)
+  const header = useRef<HTMLElement>(null)
   const hidden = useHiddenHeader(header)
+  const { active, tone } = useReadingPosition(items, header, hidden)
   const menu = useRef<HTMLDialogElement>(null)
   const name = profile.name || profile.namePlaceholder
 
@@ -166,7 +170,7 @@ export function SiteHeader({ items }: { items: NavItem[] }) {
         ref={header}
         data-tone={tone}
         data-hidden={hidden ? '' : undefined}
-        className="sticky top-0 z-20 transition-[translate,color,background-color] duration-300 data-hidden:-translate-y-full motion-reduce:transition-none"
+        className="sticky top-0 z-20 transition-[translate,color,background-color] duration-300 data-hidden:translate-y-[calc(3px-100%)] md:data-hidden:-translate-y-full motion-reduce:transition-none"
       >
         <div className="shell flex h-(--header-h) items-stretch justify-between gap-8">
           <a href="#top" className="flex items-center text-body font-semibold tracking-[-0.01em]">
@@ -200,6 +204,7 @@ export function SiteHeader({ items }: { items: NavItem[] }) {
             Menu
           </button>
         </div>
+        {/* On a phone, this line stays in view when the rest of the header hides. */}
         <span
           aria-hidden="true"
           className="absolute inset-x-0 bottom-0 h-[3px] origin-left scale-x-(--page) bg-(--fg) md:hidden"
