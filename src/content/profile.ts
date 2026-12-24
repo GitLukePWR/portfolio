@@ -36,7 +36,7 @@ export const story: Story = {
     'I joined a planning team on a Level 3 data apprenticeship, with no fixed job description. So I got involved in everything, and covered for the planners when needed.',
     'Everything was new, so I learned it piece by piece. I kept noticing the same jobs being done by hand, and started finding ways to improve and automate them.',
     'Then other teams started asking for help. Now I work with different departments, and build the pipelines, dashboards and tools they need.',
-    'Now it’s taking me into IT. I learn by building, with heavy use of AI along the way. I start with a real problem, get something working, find out where it breaks, then go and learn why.',
+    'Next I’m moving into IT. I’m still learning by building, and AI is a big part of that.',
   ],
 }
 
