@@ -12,13 +12,13 @@ export const profile: Profile = {
   meta: {
     title: 'Data, automation and internal tools in manufacturing',
     description:
-      'I started in manufacturing planning. Now I use AI, SQL and automation to build data pipelines and internal tools for teams across the business.',
+      'I started in manufacturing planning. Now I use AI, Python and SQL to build data pipelines and internal tools for teams across the business.',
   },
 
   hero: {
     headline: ['I build tools that make', 'people’s jobs easier.'],
     intro:
-      'I’m {firstName}. I started in planning at a large manufacturer. Now I use AI, SQL and automation to build data pipelines and internal tools for teams across the business, and I’m working towards data engineering.',
+      'I’m {firstName}. I started in planning at a large manufacturer. Now I use AI, Python and SQL to build data pipelines and internal tools for teams across the business, and I’m working towards data engineering.',
   },
 
   links: {
