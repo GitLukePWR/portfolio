@@ -3,35 +3,26 @@ import type { Principle, Problem } from './types'
 export const experience = {
   heading: 'The problems I work on.',
   intro:
-    'My work began in planning and now crosses several departments. The tools belong to the company, so there are no screenshots or internal details here. These are the kinds of problem behind them.',
+    'The tools I build belong to the company, so I can’t show them here. These are the kinds of problem they solve.',
 }
 
 /** Keep these general. No company names, numbers or internal details. */
 export const problems: Problem[] = [
   {
-    situation: 'The answer exists, but it’s spread across several systems.',
-    response:
-      'I build pipelines that bring operational data together, so people can work from one version of it.',
+    situation: 'The data is spread across different systems.',
+    response: 'I build pipelines that bring it together in one place.',
   },
   {
-    situation: 'The same report gets rebuilt by hand, again and again.',
-    response:
-      'I automate the repeatable steps. The time goes back into reading the numbers instead of assembling them.',
+    situation: 'Someone rebuilds the same report by hand every time.',
+    response: 'I automate it, so they can spend their time using the report instead of making it.',
   },
   {
-    situation: 'The process lives in an old workbook full of macros.',
-    response:
-      'I keep it running while it’s needed, and build something easier to maintain where that makes sense.',
+    situation: 'Everything depends on an old Excel workbook full of macros.',
+    response: 'I keep it running, then build something easier to look after.',
   },
   {
-    situation: 'The people who need the information can’t get at it.',
-    response:
-      'I build dashboards and internal tools that put it in front of them, in a shape they can use.',
-  },
-  {
-    situation: 'The process crosses departments, and breaks at the joins.',
-    response:
-      'I work with planning, technical, commercial and other teams to see the whole flow, then make the weak step simpler or more reliable.',
+    situation: 'People can’t get to the information they need.',
+    response: 'I build dashboards and tools that put it in front of them.',
   },
 ]
 
