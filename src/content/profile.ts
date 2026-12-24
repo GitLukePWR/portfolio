@@ -34,7 +34,7 @@ export const story: Story = {
   // The last step mentions the move into IT. Update it once that has happened.
   steps: [
     'I joined a planning team on a Level 3 data apprenticeship, with no fixed job description. So I got involved in everything, and covered for the planners when needed.',
-    'Planning is where a factory’s data meets its day, and that data rarely arrives ready. I started automating the repetitive parts, while keeping the legacy Excel and macro workbooks running.',
+    'Everything was new, so I learned it piece by piece. Then I started noticing the same manual jobs coming up again and again. My first fixes were pretty bad Excel dashboards that still needed something done by hand. I scrapped them and started again, because I wanted it automated. Eventually I was digging into our SQL database.',
     'The work spread. It now reaches technical, commercial and other teams, and small automations have grown into data pipelines, dashboards and internal tools. A quick fix helps once. I’m more interested in the version that still works when the inputs change and someone else has to run it.',
     'Now it’s taking me into IT. I learn by building, with heavy use of AI along the way. I start with a real problem, get something working, find out where it breaks, then go and learn why.',
   ],
