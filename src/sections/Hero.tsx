@@ -4,6 +4,7 @@ import { profile } from '../content/profile'
 
 export function Hero() {
   const { headline, intro } = profile.hero
+  const name = profile.name || profile.namePlaceholder
 
   return (
     <section id="top" data-tone="ground" className="overflow-x-clip">
@@ -22,7 +23,7 @@ export function Hero() {
 
         <div className="mt-[clamp(1.5rem,2.2vw,2.25rem)] mb-[clamp(3.75rem,5vw,4.5rem)] grid gap-x-6 gap-y-5 md:grid-cols-12">
           <p className="max-w-[52rem] text-[clamp(1.25rem,1.1rem+0.5vw,1.5rem)] leading-[1.4] md:col-span-8">
-            {intro.replace('{name}', profile.name || profile.namePlaceholder)}
+            {intro.replace('{firstName}', name.split(' ')[0]!)}
           </p>
           <div className="flex flex-wrap items-end gap-x-7 gap-y-1 md:col-span-4 md:col-start-9 md:justify-end">
             <a href="#work" className="link-line inline-block py-1">

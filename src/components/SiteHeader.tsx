@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { profile } from '../content/profile'
 import { ProfileLinks } from './ProfileLinks'
 
@@ -22,12 +22,70 @@ type Tone = keyof typeof barColours
  * that shows when you pull past either end.
  */
 function paintSurroundings(top: Tone, bottom: Tone) {
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', barColours[top])
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', barColours[top])
   // There is one canvas for both ends, so it follows the nearer one.
   const canvas = window.scrollY < window.innerHeight / 2 ? top : bottom
   document.documentElement.style.backgroundColor = `var(--color-${canvas})`
+}
+
+/** Pixels of scrolling, and pixels per millisecond. */
+const smallMove = 8
+const quickMove = 30
+const quickSpeed = 0.6
+
+/**
+ * Hides the header on the way down the page. A quick scroll up brings it back,
+ * and so does reaching the top. A slow scroll up, such as rereading, does not.
+ */
+function useHiddenHeader(header: RefObject<HTMLElement | null>) {
+  const [hidden, setHidden] = useState(false)
+
+  useEffect(() => {
+    let recent = [{ y: window.scrollY, time: performance.now() }]
+    let pageEnd = 0
+
+    const onScroll = () => {
+      const time = performance.now()
+      const end = document.documentElement.scrollHeight - window.innerHeight
+      const y = window.scrollY
+
+      // Some browsers bounce at either end, or resize the page as their bars
+      // hide. Neither is the reader scrolling up.
+      if (end !== pageEnd || y >= end - 1) recent = []
+      pageEnd = end
+
+      if (y <= smallMove) {
+        recent = [{ y, time }]
+        setHidden(false)
+        return
+      }
+
+      // Keep one older position, so a single jump still counts as a move.
+      while (recent.length > 1 && time - recent[0]!.time > 150) recent.shift()
+      recent.push({ y, time })
+      const first = recent[0]!
+      const moved = y - first.y
+      if (moved > smallMove || y >= end - 1) setHidden(true)
+      else if (moved < -quickMove && -moved / (time - first.time) > quickSpeed) setHidden(false)
+    }
+
+    pageEnd = document.documentElement.scrollHeight - window.innerHeight
+    window.addEventListener('scroll', onScroll, { passive: true })
+
+    // Tabbing into a hidden header shows it.
+    const bar = header.current
+    const onFocus = (event: FocusEvent) => {
+      if ((event.target as Element).matches(':focus-visible')) setHidden(false)
+    }
+    bar?.addEventListener('focusin', onFocus)
+
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      bar?.removeEventListener('focusin', onFocus)
+    }
+  }, [header])
+
+  return hidden
 }
 
 /**
@@ -98,6 +156,7 @@ function useReadingPosition(items: NavItem[]) {
 
 export function SiteHeader({ items }: { items: NavItem[] }) {
   const { header, active, tone } = useReadingPosition(items)
+  const hidden = useHiddenHeader(header)
   const menu = useRef<HTMLDialogElement>(null)
   const name = profile.name || profile.namePlaceholder
 
@@ -106,7 +165,8 @@ export function SiteHeader({ items }: { items: NavItem[] }) {
       <header
         ref={header}
         data-tone={tone}
-        className="sticky top-0 z-20 transition-colors duration-300"
+        data-hidden={hidden ? '' : undefined}
+        className="sticky top-0 z-20 transition-[translate,color,background-color] duration-300 data-hidden:-translate-y-full motion-reduce:transition-none"
       >
         <div className="shell flex h-(--header-h) items-stretch justify-between gap-8">
           <a href="#top" className="flex items-center text-body font-semibold tracking-[-0.01em]">

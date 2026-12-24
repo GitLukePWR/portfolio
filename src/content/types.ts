@@ -22,7 +22,7 @@ export interface Profile {
   hero: {
     /** One entry per line on wide screens. Keep each under about 25 characters. */
     headline: string[]
-    /** `{name}` is replaced with your name. */
+    /** `{firstName}` is replaced with the first word of your name. */
     intro: string
   }
   links: { linkedin: ProfileLink; github: ProfileLink; email: ProfileLink }

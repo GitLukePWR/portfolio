@@ -105,7 +105,6 @@
     background: var(--color-ground);
     color: var(--color-ink);
     color-scheme: light;
-    scroll-padding-top: var(--header-h);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }

@@ -18,7 +18,7 @@ export const profile: Profile = {
   hero: {
     headline: ['I build tools that make', 'people’s jobs easier.'],
     intro:
-      'I’m {name}. I started in planning at a large manufacturer. Now I use SQL, Python and automation to build data pipelines and internal tools for teams across the business, and I’m working towards data engineering.',
+      'I’m {firstName}. I started in planning at a large manufacturer. Now I use SQL, Python and automation to build data pipelines and internal tools for teams across the business, and I’m working towards data engineering.',
   },
 
   links: {

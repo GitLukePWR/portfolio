@@ -12,7 +12,7 @@ export function Contact() {
       id="contact"
       data-tone="signal"
       aria-labelledby="contact-heading"
-      className="flex min-h-[calc(100lvh-var(--header-h)+2rem)] flex-col pt-(--section-y) pb-8"
+      className="flex min-h-[calc(100lvh+2rem)] flex-col pt-(--section-y) pb-8"
     >
       <div className="shell flex grow flex-col justify-between gap-y-16">
         <Reveal as="h2" id="contact-heading" className="heading max-w-[16ch]">
