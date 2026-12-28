@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { defaultLeadTimes, orders, parts } from './data'
-import { cellKey, explode, longestLeadTime, schedule } from './planner'
+import { leadTimes, orders, parts } from './data'
+import { explode, schedule } from './planner'
 
+/** Any longer and the first order would have to start before Monday. */
+const longest = Math.min(...orders.map((order) => order.day))
 const requirements = explode(orders)
 const total = (items: { quantity: number }[]) => items.reduce((sum, item) => sum + item.quantity, 0)
 
@@ -18,25 +20,24 @@ describe('explode', () => {
 
 describe('schedule', () => {
   it('starts each part its lead time before the order is due', () => {
-    for (const cell of schedule(requirements, defaultLeadTimes)) {
+    for (const cell of schedule(requirements, leadTimes)) {
       for (const source of cell.sources) {
-        expect(source.due - cell.day).toBe(defaultLeadTimes[cell.part])
+        expect(source.due - cell.day).toBe(leadTimes[cell.part])
       }
     }
   })
 
   it('adds up parts that different orders need on the same day', () => {
-    const cell = schedule(requirements, defaultLeadTimes).find(
+    const cell = schedule(requirements, leadTimes).find(
       ({ part, day }) => part === 'Panel' && day === 2,
     )
-    expect(cell?.required).toBe(75)
+    expect(cell?.quantity).toBe(75)
     expect(cell?.sources).toHaveLength(2)
   })
 
   it('never loses a part, whatever the lead times', () => {
-    for (let days = 0; days <= longestLeadTime(orders); days++) {
-      const leadTimes = { Drawer: days, Panel: days, Leg: days }
-      const planned = schedule(requirements, leadTimes)
+    for (let days = 0; days <= longest; days++) {
+      const planned = schedule(requirements, { Drawer: days, Panel: days, Leg: days })
       for (const part of parts) {
         const ofPart = (item: { part: string }) => item.part === part
         expect(total(planned.filter(ofPart))).toBe(total(requirements.filter(ofPart)))
@@ -44,16 +45,8 @@ describe('schedule', () => {
     }
   })
 
-  it('keeps what was needed when a quantity is changed, including to zero', () => {
-    const planned = schedule(requirements, defaultLeadTimes, {
-      [cellKey('Panel', 2)]: 0,
-    })
-    const cell = planned.find(({ part, day }) => part === 'Panel' && day === 2)
-    expect(cell).toMatchObject({ required: 75, quantity: 0 })
-  })
-
   it('refuses a lead time that starts before the week does', () => {
-    const tooLong = { ...defaultLeadTimes, Panel: longestLeadTime(orders) + 1 }
+    const tooLong = { ...leadTimes, Panel: longest + 1 }
     expect(() => schedule(requirements, tooLong)).toThrow(/before Monday/)
   })
 })

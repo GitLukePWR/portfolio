@@ -34,7 +34,7 @@ export const recipes: Readonly<Record<Product, Partial<Record<Part, number>>>> =
 export type LeadTimes = Readonly<Record<Part, number>>
 
 /** How many days before the order each part has to be made. */
-export const defaultLeadTimes: LeadTimes = {
+export const leadTimes: LeadTimes = {
   Drawer: 3,
   Panel: 2,
   Leg: 1,
