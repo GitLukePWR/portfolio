@@ -4,7 +4,7 @@ A personal site about data, automation and engineering in manufacturing.
 
 The idea behind the design is **a tool you can use**. The hero takes three finished
 orders, breaks them into parts and plans each part back from its order. Visitors
-can change the plan. The rest of the site uses the same visual language.
+step through it, then select a part to see why it starts that day. The rest of the site uses the same visual language.
 
 ## Run it
 
@@ -78,7 +78,7 @@ src/
   content/     every word on the site, typed
   planner/     the code behind the hero: recipes, lead times, plan (with tests)
   sections/    one file per section of the page
-  components/  header, hero graphic, reveal effect, principle drawings
+  components/  header, hero graphic, furniture drawings, reveal effect, principle drawings
   styles.css   design tokens and base styles
   sections.css layouts that need more than utility classes
 scripts/       prerendering, and the source of the link preview image

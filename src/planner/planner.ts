@@ -21,15 +21,9 @@ export interface Requirement {
 export interface PlannedPart {
   part: Part
   day: number
-  /** What the orders need. */
-  required: number
-  /** What will be made. The same, unless someone has changed it. */
   quantity: number
   sources: Requirement[]
 }
-
-/** Changed quantities, by part and day. */
-export type Overrides = Readonly<Record<string, number>>
 
 export const cellKey = (part: Part, day: number) => `${part}-${day}`
 
@@ -46,7 +40,6 @@ export function explode(orders: readonly Order[], recipes = defaultRecipes): Req
 export function schedule(
   requirements: readonly Requirement[],
   leadTimes: LeadTimes,
-  overrides: Overrides = {},
 ): PlannedPart[] {
   const cells = new Map<string, PlannedPart>()
 
@@ -59,12 +52,10 @@ export function schedule(
     const cell = cells.get(key) ?? {
       part,
       day,
-      required: 0,
       quantity: 0,
       sources: [],
     }
-    cell.required += quantity
-    cell.quantity = overrides[key] ?? cell.required
+    cell.quantity += quantity
     cell.sources.push(requirement)
     cells.set(key, cell)
   }
@@ -73,7 +64,3 @@ export function schedule(
     (a, b) => parts.indexOf(a.part) - parts.indexOf(b.part) || a.day - b.day,
   )
 }
-
-/** The longest lead time that still lets every order start this week. */
-export const longestLeadTime = (orders: readonly Order[]) =>
-  Math.min(...orders.map((order) => order.day))

@@ -4,41 +4,80 @@ import { countWord, sentenceCase } from '../lib/words'
 import {
   dayNames,
   days,
-  defaultLeadTimes,
+  leadTimes,
   orders,
   parts,
   products,
+  recipes,
   type Part,
+  type Product,
 } from '../planner/data'
-import { cellKey, explode, longestLeadTime, schedule, type Overrides } from '../planner/planner'
+import { cellKey, explode, schedule, type PlannedPart } from '../planner/planner'
+import { FurniturePiece } from './FurniturePiece'
+import { furniture } from './furniture'
 import './planner-figure.css'
 
 const requirements = explode(orders)
-const maxLeadTime = longestLeadTime(orders)
-const quantityStep = 5
+const cells = schedule(requirements, leadTimes)
 
 /** Milliseconds. Matches the fade on .planner-next. */
 const fadeOut = 350
 
-const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
+const plurals: Record<Product | Part, string> = {
+  Desk: 'desks',
+  Bench: 'benches',
+  Drawer: 'drawers',
+  Panel: 'panels',
+  Leg: 'legs',
+}
+
+const count = (quantity: number, item: Product | Part) =>
+  `${quantity} ${quantity === 1 ? item.toLowerCase() : plurals[item]}`
+
+const takes = (part: Part) => `${leadTimes[part]} day${leadTimes[part] === 1 ? '' : 's'}`
+
+/** Which of an order's parts this is, counting across its row. */
+const slotOf = (order: number, part: Part) =>
+  requirements.filter((item) => item.order === order).findIndex((item) => item.part === part)
+
+const list = (items: string[]) => new Intl.ListFormat('en-GB').format(items)
+
+/** For example, "Each desk needs 1 drawer, 1 panel and 4 legs." */
+const recipe = (product: Product) =>
+  `Each ${product.toLowerCase()} needs ${list(
+    parts.flatMap((part) => {
+      const each = recipes[product][part]
+      return each ? [count(each, part)] : []
+    }),
+  )}.`
+
+/** Why a part is on its day. Everything in one cell is due on the same day. */
+const reason = ({ part, sources }: PlannedPart) => {
+  const due = dayNames[sources[0]!.due]
+  const uses = sources.map(({ order }) => count(orders[order]!.quantity, orders[order]!.product))
+  return `They take ${takes(part)}, so they’ll be ready for ${due}’s ${list(uses)}.`
+}
 
 type Step = 'ordered' | 'parts' | 'planned'
 
 /** Each step has one button, which runs the next piece of the working. */
-const actions = { ordered: 'Work out the parts', parts: 'Add the lead times' }
+const actions = { ordered: 'Split into parts', parts: 'Plan the week' }
 
-/** One line per step. It changes when the button is pressed, then stays put. */
-const summaries: Record<Step, string> = {
-  ordered: `${sentenceCase(countWord(orders.length))} finished orders, due on Thursday and Friday.`,
-  parts: 'Every part those orders need.',
-  planned: 'Each part starts early enough to be ready on time.',
+/** What each step shows. It changes when the button is pressed, then stays put. */
+const summaries: Record<Step, { title: string; detail: string }> = {
+  ordered: {
+    title: '1. The orders',
+    detail: `${sentenceCase(countWord(orders.length))} orders have to be finished by Thursday or Friday.`,
+  },
+  parts: {
+    title: '2. The parts to make',
+    detail: products.map(recipe).join(' '),
+  },
+  planned: {
+    title: '3. The plan',
+    detail: 'Orange is when an order is due. Green is how many parts to start that day.',
+  },
 }
-
-const plurals = { Desk: 'desks', Bench: 'benches' }
-
-/** For example, "Fri’s desks". */
-const orderName = (index: number) =>
-  `${days[orders[index]!.day]}’s ${plurals[orders[index]!.product]}`
 
 /** Where a box sits in the plan. Products come first, then parts. */
 const place = (row: number, due: number, lead = 0) => ({
@@ -50,24 +89,18 @@ const place = (row: number, due: number, lead = 0) => ({
 export function PlannerFigure() {
   const figure = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const dialog = useRef<HTMLDialogElement>(null)
   const reducedMotion = useReducedMotion()
   const [step, setStep] = useState<Step>('ordered')
   const [leaving, setLeaving] = useState(false)
   const [running, setRunning] = useState(false)
-  const [leadTimes, setLeadTimes] = useState(defaultLeadTimes)
-  const [overrides, setOverrides] = useState<Overrides>({})
   const [selected, setSelected] = useState<string | null>(null)
-  const [published, setPublished] = useState(false)
   const t = useMotionValue(0)
 
-  const cells = schedule(requirements, leadTimes, overrides)
   const isPlan = step === 'planned'
   const current = isPlan
     ? cells.find((cell) => cellKey(cell.part, cell.day) === selected)
     : undefined
   const tabStop = current ? selected : cellKey(cells[0]!.part, cells[0]!.day)
-  const mismatched = cells.filter((cell) => cell.quantity !== cell.required)
 
   useMotionValueEvent(t, 'change', (value) => {
     figure.current?.style.setProperty('--t', value.toFixed(4))
@@ -83,7 +116,7 @@ export function PlannerFigure() {
     if (reducedMotion) {
       t.set(next === 'parts' ? 1 : 3)
     } else if (next === 'parts') {
-      await animate(t, 1, { duration: 0.65 * orders.length, ease: 'linear' })
+      await animate(t, 1, { duration: 1.3 * orders.length, ease: 'linear' })
     } else {
       await animate(t, 2, { duration: 1, ease: 'linear' })
       await animate(t, 3, { duration: 0.5 * parts.length, delay: 0.8, ease: 'linear' })
@@ -103,32 +136,7 @@ export function PlannerFigure() {
     t.set(0)
     setStep('ordered')
     setSelected(null)
-    setOverrides({})
-    setLeadTimes(defaultLeadTimes)
-    setPublished(false)
     stageRef.current?.focus({ preventScroll: true })
-  }
-
-  const markChanged = () => setPublished(false)
-
-  const changeQuantity = (by: number) => {
-    if (!current || !selected) return
-    setOverrides({
-      ...overrides,
-      [selected]: Math.max(0, current.quantity + by),
-    })
-    markChanged()
-  }
-
-  /** Moves every run of the part, so quantities set for the old days no longer apply. */
-  const changeLeadTime = (part: Part, by: number) => {
-    if (!current) return
-    setLeadTimes({ ...leadTimes, [part]: leadTimes[part] + by })
-    setOverrides(
-      Object.fromEntries(Object.entries(overrides).filter(([key]) => !key.startsWith(`${part}-`))),
-    )
-    setSelected(cellKey(part, current.day - by))
-    markChanged()
   }
 
   /** One tab stop for the whole plan. Arrow keys move between parts. */
@@ -140,44 +148,24 @@ export function PlannerFigure() {
     all?.[index + step]?.focus()
   }
 
-  const publish = () => {
-    dialog.current?.close()
-    setPublished(true)
-  }
-
   const summary = summaries[!running ? step : step === 'ordered' ? 'parts' : 'planned']
-  const difference = current ? current.quantity - current.required : 0
 
   return (
     <figure ref={figure} className="planner" aria-labelledby="planner-title">
       <div className="mb-7">
         <h2 id="planner-title" className="title">
-          Here’s a small one to try.
+          Try one: plan a furniture workshop’s week.
         </h2>
         <p className="mt-1 text-(--fg-soft)">
-          It works out which parts to make, and when, so every order is ready on time.
+          The workshop has orders to finish. This tool works out which parts to make, and which day
+          to start them.
         </p>
       </div>
       <div className="planner-status" aria-live="polite">
-        {current ? (
-          <>
-            <p className="font-semibold">
-              {current.part}, {days[current.day]}: {current.quantity}
-              {difference !== 0 &&
-                ` (${Math.abs(difference)} ${difference < 0 ? 'short' : 'extra'})`}
-            </p>
-            <p className="text-small text-(--fg-soft)">
-              {current.sources
-                .map((source) => `${source.quantity} for ${orderName(source.order)}`)
-                .join(', ')}
-              .
-            </p>
-          </>
-        ) : (
-          <p key={summary} className="planner-appear font-semibold">
-            {summary}
-          </p>
-        )}
+        <div key={summary.title} className="planner-appear">
+          <p className="font-semibold">{summary.title}</p>
+          <p className="text-small text-(--fg-soft)">{summary.detail}</p>
+        </div>
       </div>
 
       <div
@@ -206,17 +194,15 @@ export function PlannerFigure() {
             aria-hidden="true"
             style={{ '--row': row } as CSSProperties}
           >
-            <span>{label}</span>
-            {row >= products.length && (
-              <small style={{ '--part': row - products.length } as CSSProperties}>
-                {plural(leadTimes[label as Part], 'day')}
-              </small>
-            )}
+            <span>{sentenceCase(plurals[label])}</span>
+            <small style={{ '--part': row - products.length } as CSSProperties}>
+              {row < products.length ? 'due' : `take ${takes(label as Part)}`}
+            </small>
           </div>
         ))}
 
         {/* The parts sit under their order, and show as it draws back. */}
-        {requirements.map(({ order, part, each, quantity, due }, index) => (
+        {requirements.map(({ order, part, quantity, due }, index) => (
           <div
             key={`${order}-${part}`}
             className="planner-box"
@@ -225,16 +211,13 @@ export function PlannerFigure() {
             style={
               {
                 '--order': order,
-                '--slot': requirements.slice(0, index).filter((item) => item.order === order)
-                  .length,
+                '--slot': slotOf(order, part),
                 '--i': index,
                 ...place(products.length + parts.indexOf(part), due, leadTimes[part]),
               } as CSSProperties
             }
           >
-            <span data-text="name">
-              {part} <small>× {each}</small>
-            </span>
+            <span data-text="name">{sentenceCase(plurals[part])}</span>
             <span data-text="quantity">{quantity}</span>
           </div>
         ))}
@@ -254,9 +237,9 @@ export function PlannerFigure() {
               current && !current.sources.some((source) => source.order === index) ? '' : undefined
             }
           >
-            <span className="sr-only">{`${product}, ${quantity}, due ${days[day]}`}</span>
+            <span className="sr-only">{`${count(quantity, product)}, due ${dayNames[day]}`}</span>
             <span data-text="name" aria-hidden="true">
-              {product}, {days[day]}
+              {sentenceCase(plurals[product])}, due {days[day]}
             </span>
             <span data-text="quantity" aria-hidden="true">
               {quantity}
@@ -264,19 +247,29 @@ export function PlannerFigure() {
           </div>
         ))}
 
+        {/* Each order's finished product, which comes apart into the boxes above. */}
+        {orders.flatMap(({ product }, order) =>
+          furniture[product].map((piece, index) => (
+            <FurniturePiece
+              key={`${order}-${index}`}
+              piece={piece}
+              order={order}
+              slot={slotOf(order, piece.part)}
+            />
+          )),
+        )}
+
         {cells.map((cell, index) => {
           const key = cellKey(cell.part, cell.day)
-          const nth = cells.slice(0, index).filter((other) => other.part === cell.part).length
           return (
             <button
-              key={`${cell.part}-${nth}`}
+              key={key}
               type="button"
               className="planner-cell"
               disabled={!isPlan}
               tabIndex={key === tabStop ? 0 : -1}
               aria-pressed={key === selected}
-              aria-label={`${cell.part}, ${days[cell.day]}, ${cell.quantity}${cell.quantity === cell.required ? '' : `, changed from ${cell.required}`}`}
-              data-changed={cell.quantity === cell.required ? undefined : ''}
+              aria-label={`Start ${count(cell.quantity, cell.part)} on ${dayNames[cell.day]}`}
               style={
                 place(
                   products.length + parts.indexOf(cell.part),
@@ -305,81 +298,24 @@ export function PlannerFigure() {
           >
             {actions[step]}
           </button>
-        ) : current ? (
-          <>
-            <Stepper
-              label="Quantity"
-              value={String(current.quantity)}
-              onLess={current.quantity > 0 ? () => changeQuantity(-quantityStep) : undefined}
-              onMore={() => changeQuantity(quantityStep)}
-            />
-            <Stepper
-              label="Lead time"
-              value={plural(leadTimes[current.part], 'day')}
-              onLess={
-                leadTimes[current.part] > 0 ? () => changeLeadTime(current.part, -1) : undefined
-              }
-              onMore={
-                leadTimes[current.part] < maxLeadTime
-                  ? () => changeLeadTime(current.part, 1)
-                  : undefined
-              }
-            />
-          </>
         ) : (
-          <p className="planner-appear text-(--fg-soft)">Select a part to change it.</p>
+          <p aria-live="polite">
+            {current ? (
+              <>
+                <strong className="font-semibold">
+                  Start {count(current.quantity, current.part)} on {dayNames[current.day]}.
+                </strong>{' '}
+                {reason(current)}
+              </>
+            ) : (
+              'Select a green box to see why it’s on that day.'
+            )}
+          </p>
         )}
-        {isPlan && (
-          <button
-            type="button"
-            className="planner-publish planner-appear"
-            aria-disabled={published}
-            onClick={() => {
-              if (published) return
-              if (mismatched.length > 0) dialog.current?.showModal()
-              else publish()
-            }}
-          >
-            {published ? 'Published' : 'Publish'}
-          </button>
-        )}
-        <span role="status" className="sr-only">
-          {published &&
-            `Plan published${mismatched.length ? ` with ${mismatched.length} changed` : ''}.`}
-        </span>
       </div>
 
-      <dialog
-        ref={dialog}
-        data-tone="pale"
-        className="planner-dialog"
-        aria-labelledby="planner-check"
-      >
-        <h3 id="planner-check" className="text-[1.375rem] leading-tight font-semibold">
-          This plan doesn’t match the orders.
-        </h3>
-        <ul className="mt-4 grid gap-1">
-          {mismatched.map(({ part, day, quantity, required }) => (
-            <li key={part + day}>
-              {quantity < required
-                ? `You’re ${required - quantity} ${part.toLowerCase()}s short on ${dayNames[day]}.`
-                : `You’re making ${quantity - required} more ${part.toLowerCase()}s than you need on ${dayNames[day]}.`}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4">Would you still like to publish?</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button type="button" data-quiet onClick={() => dialog.current?.close()}>
-            Go back
-          </button>
-          <button type="button" onClick={publish}>
-            Publish anyway
-          </button>
-        </div>
-      </dialog>
-
       <figcaption className="mt-4 text-small text-(--fg-soft)">
-        The products and numbers are invented. The planning is real, and runs in your browser.{' '}
+        The workshop is made up. The planning is real, and runs in your browser.{' '}
         {isPlan && (
           <button
             type="button"
@@ -391,40 +327,5 @@ export function PlannerFigure() {
         )}
       </figcaption>
     </figure>
-  )
-}
-
-interface StepperProps {
-  label: string
-  value: string
-  /** Leave out at the limit. The button stays focusable, so the keyboard keeps its place. */
-  onLess?: (() => void) | undefined
-  onMore?: (() => void) | undefined
-}
-
-function Stepper({ label, value, onLess, onMore }: StepperProps) {
-  return (
-    <div className="planner-stepper" role="group" aria-label={label}>
-      <span className="text-(--fg-soft)">{label}</span>
-      <div>
-        <button
-          type="button"
-          aria-label={`Less, ${label.toLowerCase()}`}
-          aria-disabled={!onLess}
-          onClick={onLess}
-        >
-          −
-        </button>
-        <output>{value}</output>
-        <button
-          type="button"
-          aria-label={`More, ${label.toLowerCase()}`}
-          aria-disabled={!onMore}
-          onClick={onMore}
-        >
-          +
-        </button>
-      </div>
-    </div>
   )
 }
