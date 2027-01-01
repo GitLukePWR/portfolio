@@ -78,7 +78,7 @@ src/
   content/     every word on the site, typed
   planner/     the code behind the hero: recipes, lead times, plan (with tests)
   sections/    one file per section of the page
-  components/  header, hero graphic, reveal effect, principle drawings
+  components/  header, hero graphic, furniture drawings, reveal effect, principle drawings
   styles.css   design tokens and base styles
   sections.css layouts that need more than utility classes
 scripts/       prerendering, and the source of the link preview image

@@ -13,6 +13,8 @@ import {
   type Product,
 } from '../planner/data'
 import { cellKey, explode, schedule, type PlannedPart } from '../planner/planner'
+import { FurniturePiece } from './FurniturePiece'
+import { furniture } from './furniture'
 import './planner-figure.css'
 
 const requirements = explode(orders)
@@ -33,6 +35,10 @@ const count = (quantity: number, item: Product | Part) =>
   `${quantity} ${quantity === 1 ? item.toLowerCase() : plurals[item]}`
 
 const takes = (part: Part) => `${leadTimes[part]} day${leadTimes[part] === 1 ? '' : 's'}`
+
+/** Which of an order's parts this is, counting across its row. */
+const slotOf = (order: number, part: Part) =>
+  requirements.filter((item) => item.order === order).findIndex((item) => item.part === part)
 
 const list = (items: string[]) => new Intl.ListFormat('en-GB').format(items)
 
@@ -55,7 +61,7 @@ const reason = ({ part, sources }: PlannedPart) => {
 type Step = 'ordered' | 'parts' | 'planned'
 
 /** Each step has one button, which runs the next piece of the working. */
-const actions = { ordered: 'Work out the parts', parts: 'Plan the week' }
+const actions = { ordered: 'Split into parts', parts: 'Plan the week' }
 
 /** What each step shows. It changes when the button is pressed, then stays put. */
 const summaries: Record<Step, { title: string; detail: string }> = {
@@ -110,7 +116,7 @@ export function PlannerFigure() {
     if (reducedMotion) {
       t.set(next === 'parts' ? 1 : 3)
     } else if (next === 'parts') {
-      await animate(t, 1, { duration: 0.65 * orders.length, ease: 'linear' })
+      await animate(t, 1, { duration: 1.3 * orders.length, ease: 'linear' })
     } else {
       await animate(t, 2, { duration: 1, ease: 'linear' })
       await animate(t, 3, { duration: 0.5 * parts.length, delay: 0.8, ease: 'linear' })
@@ -205,8 +211,7 @@ export function PlannerFigure() {
             style={
               {
                 '--order': order,
-                '--slot': requirements.slice(0, index).filter((item) => item.order === order)
-                  .length,
+                '--slot': slotOf(order, part),
                 '--i': index,
                 ...place(products.length + parts.indexOf(part), due, leadTimes[part]),
               } as CSSProperties
@@ -241,6 +246,18 @@ export function PlannerFigure() {
             </span>
           </div>
         ))}
+
+        {/* Each order's finished product, which comes apart into the boxes above. */}
+        {orders.flatMap(({ product }, order) =>
+          furniture[product].map((piece, index) => (
+            <FurniturePiece
+              key={`${order}-${index}`}
+              piece={piece}
+              order={order}
+              slot={slotOf(order, piece.part)}
+            />
+          )),
+        )}
 
         {cells.map((cell, index) => {
           const key = cellKey(cell.part, cell.day)
